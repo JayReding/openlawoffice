@@ -1824,8 +1824,130 @@ a:focus-visible {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.time-readonly-single {
+  grid-template-columns: 1fr;
+}
+
 .time-readonly .field-label {
   margin-bottom: 0.35rem;
+}
+
+.time-narrative {
+  display: block;
+  max-width: 55ch;
+  margin-top: 0.3rem;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timer-start-form {
+  display: inline-flex;
+}
+
+.button-timer {
+  min-height: 2rem;
+  padding: 0.32rem 0.7rem;
+  border-color: rgba(216, 189, 142, 0.5);
+  background: rgba(216, 189, 142, 0.12);
+  color: #f0dbae;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.button-timer:hover {
+  border-color: var(--gold-soft);
+  background: rgba(216, 189, 142, 0.2);
+  color: #fff;
+}
+
+.timer-elapsed {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+}
+
+.timer-dialog {
+  width: min(520px, calc(100vw - 2rem));
+  max-width: 520px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.timer-dialog::backdrop {
+  background: rgba(11, 28, 42, 0.58);
+}
+
+.timer-dialog-inner {
+  padding: 1.5rem;
+}
+
+.timer-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.timer-dialog-head .eyebrow {
+  margin-bottom: 0.35rem;
+}
+
+.timer-dialog-head h2 {
+  font-size: 1.65rem;
+}
+
+.timer-close {
+  padding: 0 0.2rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.8rem;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.timer-close:hover {
+  color: var(--navy);
+}
+
+.timer-clock {
+  margin: 1rem 0 0.2rem;
+  color: var(--navy);
+  font-family: var(--font-mono);
+  font-size: clamp(2.4rem, 10vw, 3.8rem);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+
+.timer-started {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.timer-form {
+  margin-top: 1.25rem;
+}
+
+.timer-actions {
+  display: flex;
+  margin-top: 1.25rem;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.timer-dialog .alert {
+  margin-top: 0.85rem;
 }
 
 @media (max-width: 900px) {
@@ -1877,6 +1999,19 @@ a:focus-visible {
   }
 
   .association-submit .button {
+    width: 100%;
+  }
+
+  .timer-dialog-inner {
+    padding: 1.25rem;
+  }
+
+  .timer-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .timer-actions .button {
     width: 100%;
   }
 }

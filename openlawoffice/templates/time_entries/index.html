@@ -55,6 +55,7 @@
                   {{ entry.matter.number_display }}
                 </a>
                 <span class="matter-snippet">{{ entry.matter.title }}</span>
+                <span class="time-narrative">{{ entry.narrative or "No narrative (legacy entry)" }}</span>
               </td>
               <td>{{ entry.timekeeper_name }}</td>
               <td class="hours-value">{{ entry.working_hours|hours }}</td>

@@ -38,6 +38,14 @@
       <dt>Billing Hours</dt>
       <dd>{{ entry.billing_hours|hours }}</dd>
     </div>
+    <div>
+      <dt>Billing Rate</dt>
+      <dd>{{ entry.billing_rate|rate }}</dd>
+    </div>
+    <div>
+      <dt>Narrative</dt>
+      <dd>{{ entry.narrative or "No narrative (legacy entry)" }}</dd>
+    </div>
   </dl>
 
   <form method="post">

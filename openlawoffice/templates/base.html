@@ -49,6 +49,26 @@
           {% endif %}
         </nav>
         <div class="user-menu">
+          {% if active_timer %}
+            <a class="button button-timer"
+               href="{{ request.path }}?timer=open"
+               data-timer-open
+               aria-label="Open Timer"
+               title="Open Timer">
+              <i class="fa-solid fa-stopwatch" aria-hidden="true"></i>
+              <span class="timer-elapsed"
+                    data-timer-start="{{ active_timer.started_at.isoformat() }}">{{ timer_elapsed }}</span>
+            </a>
+          {% else %}
+            <form method="post" action="{{ url_for('timer.start') }}" class="timer-start-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <button type="submit" class="button button-timer">
+                <i class="fa-solid fa-stopwatch" aria-hidden="true"></i>
+                Start Timer
+              </button>
+            </form>
+          {% endif %}
           <span class="user-name">{{ current_user.full_name }}</span>
           <form method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -57,6 +77,74 @@
         </div>
       </div>
     </header>
+
+    {% if active_timer %}
+      <dialog id="timer-dialog"
+              class="timer-dialog"
+              {% if timer_open %}open{% endif %}
+              data-open-on-load="{{ 'true' if timer_open else 'false' }}"
+              aria-labelledby="timer-title">
+        <div class="timer-dialog-inner">
+          <div class="timer-dialog-head">
+            <div>
+              <p class="eyebrow">Fast Timer</p>
+              <h2 id="timer-title">Timer</h2>
+            </div>
+            <a class="timer-close"
+               href="{{ request.path }}"
+               data-timer-close
+               aria-label="Close Timer">&times;</a>
+          </div>
+
+          <p class="timer-clock"
+             data-timer-start="{{ active_timer.started_at.isoformat() }}">{{ timer_elapsed }}</p>
+          <p class="timer-started">Started {{ active_timer.started_at|localtime }}</p>
+
+          <form method="post"
+                action="{{ url_for('timer.update_matter') }}"
+                class="timer-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <div class="field">
+              <label class="field-label" for="timer-matter">Matter</label>
+              <select class="input" id="timer-matter" name="matter_id"
+                      {% if not timer_matters %}disabled{% endif %}>
+                <option value="0">Select a Matter</option>
+                {% for matter in timer_matters %}
+                  <option value="{{ matter.id }}"
+                          {% if active_timer.matter_id == matter.id %}selected{% endif %}>
+                    {{ matter.number_display }} — {{ matter.title }}{% if matter.client %} ({{ matter.client.name }}){% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+              <p class="field-hint">
+                Assign a matter now or choose one before stopping the timer.
+              </p>
+            </div>
+
+            {% if not timer_matters %}
+              <div class="alert alert-warning" role="alert">
+                No matters are available. Create a matter before stopping the timer.
+              </div>
+            {% endif %}
+
+            <div class="timer-actions">
+              <a class="button button-secondary"
+                 href="{{ request.path }}"
+                 data-timer-close>Close</a>
+              {% if timer_matters %}
+                <button type="submit" class="button button-secondary"
+                        formaction="{{ url_for('timer.update_matter') }}">Save Matter</button>
+                <button type="submit" class="button button-primary"
+                        formaction="{{ url_for('timer.stop') }}">Stop &amp; Save</button>
+              {% else %}
+                <button type="button" class="button button-primary" disabled>Stop &amp; Save</button>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+      </dialog>
+    {% endif %}
   {% endif %}
 
   <main id="main" class="{% block main_class %}page{% endblock %}">
@@ -82,5 +170,8 @@
     <span class="footer-dot" aria-hidden="true">·</span>
     <a class="footer-link" href="https://fontawesome.com" target="_blank" rel="noopener noreferrer">Icons: Font Awesome Free</a>
   </footer>
+  {% if current_user.is_authenticated %}
+    <script src="{{ url_for('static', filename='js/timer.js') }}" defer></script>
+  {% endif %}
 </body>
 </html>

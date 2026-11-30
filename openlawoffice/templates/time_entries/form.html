@@ -33,20 +33,10 @@
       {% if entry %}<span class="chip chip-muted">Entry {{ entry.id }}</span>{% endif %}
     </div>
 
-    <div class="time-readonly">
+    <div class="time-readonly time-readonly-single">
       <div class="read-only-field">
         <span class="field-label">Timekeeper</span>
         <p class="read-only-value">{{ timekeeper_name }}</p>
-      </div>
-      <div class="read-only-field">
-        <span class="field-label">Billing Rate</span>
-        <p class="read-only-value">
-          {% if billing_rate is not none %}
-            {{ billing_rate|rate }}
-          {% else %}
-            No default billing rate set
-          {% endif %}
-        </p>
       </div>
     </div>
 
@@ -55,7 +45,18 @@
       <div>{{ field(form.matter_id) }}</div>
       <div>{{ field(form.working_hours) }}</div>
       <div>{{ field(form.billing_hours) }}</div>
+      <div>
+        {{ field(
+          form.billing_rate,
+          hint="Prefilled from your default billing rate. You may override it for this entry."
+        ) }}
+      </div>
     </div>
+
+    {{ field(
+      form.narrative,
+      hint="Required. Describe the work performed."
+    ) }}
 
     <p class="field-hint">
       Working hours must be greater than zero. Billing hours may be zero.

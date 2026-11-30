@@ -48,6 +48,10 @@ MATTER_COLUMN_DDL = {
 
 ADMIN_PROFESSIONAL_ROLE_MIGRATION = "system.admin_professional_role_defaulted"
 
+TIME_ENTRY_COLUMN_DDL = {
+    "narrative": "TEXT",
+}
+
 
 def _column_names(engine: Engine, table: str) -> set[str]:
     return {column["name"] for column in inspect(engine).get_columns(table)}
@@ -218,6 +222,14 @@ def upgrade_matter_schema() -> None:
     _ensure_matter_number_index(engine)
 
 
+def upgrade_time_entry_schema() -> None:
+    """Add the required narrative column to existing time-entry tables."""
+    engine = db.engine
+    if not inspect(engine).has_table("time_entries"):
+        return
+    _add_missing_columns(engine, "time_entries", TIME_ENTRY_COLUMN_DDL)
+
+
 def _ensure_matter_number_index(engine: Engine) -> None:
     inspector = inspect(engine)
     for index in inspector.get_indexes("matters"):
@@ -249,3 +261,4 @@ def upgrade_schema() -> None:
     """Run all additive schema upgrades."""
     upgrade_user_schema()
     upgrade_matter_schema()
+    upgrade_time_entry_schema()

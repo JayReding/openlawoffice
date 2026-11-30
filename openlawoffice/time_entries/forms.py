@@ -8,18 +8,22 @@ from zoneinfo import ZoneInfo
 from flask import current_app
 from flask_wtf import FlaskForm
 from sqlalchemy import select
-from wtforms import DateField, SelectField, StringField, SubmitField
+from wtforms import DateField, SelectField, StringField, SubmitField, TextAreaField
 from wtforms.fields.choices import SelectChoice
-from wtforms.validators import DataRequired, ValidationError
+from wtforms.validators import DataRequired, Length, Optional, ValidationError
 
 from ..extensions import db
 from ..models import Client, Matter
-from ..validation import parse_hours
+from ..validation import parse_billing_rate, parse_hours
 
 
 def _today():
     timezone = ZoneInfo(current_app.config.get("TIMEZONE", "UTC"))
     return datetime.now(timezone).date()
+
+
+def _strip(value):
+    return value.strip() if isinstance(value, str) else value
 
 
 class TimeEntryForm(FlaskForm):
@@ -56,6 +60,25 @@ class TimeEntryForm(FlaskForm):
             "max": "24.0",
             "placeholder": "1.0",
             "autocomplete": "off",
+        },
+    )
+    billing_rate = StringField(
+        "Billing Rate",
+        filters=[_strip],
+        validators=[Optional(), Length(max=20)],
+        render_kw={
+            "inputmode": "decimal",
+            "placeholder": "250.00",
+            "autocomplete": "off",
+        },
+    )
+    narrative = TextAreaField(
+        "Narrative",
+        filters=[_strip],
+        validators=[DataRequired(), Length(max=2_000)],
+        render_kw={
+            "rows": 4,
+            "placeholder": "Describe the work performed.",
         },
     )
     submit = SubmitField("Save Time Entry")
@@ -106,5 +129,11 @@ class TimeEntryForm(FlaskForm):
     def validate_billing_hours(self, field):
         try:
             field.data = parse_hours(field.data, allow_zero=True)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+
+    def validate_billing_rate(self, field):
+        try:
+            field.data = parse_billing_rate(field.data)
         except ValueError as exc:
             raise ValidationError(str(exc)) from exc

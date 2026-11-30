@@ -69,6 +69,7 @@ def _register_blueprints(app: Flask) -> None:
     from .settings import bp as settings_bp
     from .setup import bp as setup_bp
     from .time_entries import bp as time_bp
+    from .timer import bp as timer_bp
     from .users import bp as users_bp
 
     app.register_blueprint(auth_bp)
@@ -78,6 +79,7 @@ def _register_blueprints(app: Flask) -> None:
     app.register_blueprint(matters_bp)
     app.register_blueprint(contacts_bp)
     app.register_blueprint(time_bp)
+    app.register_blueprint(timer_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(users_bp)
 
@@ -202,12 +204,24 @@ def _register_template_helpers(app: Flask) -> None:
     @app.context_processor
     def inject_globals():
         from .firm_service import get_firm
+        from .timer_service import (
+            elapsed_display,
+            get_active_timer,
+            get_timer_matters,
+        )
 
+        active_timer = get_active_timer()
         return {
             "app_name": app.config["APP_NAME"],
             "current_year": datetime.now(display_timezone).year,
             "firm": get_firm(),
             "state_name": lambda code: state_names.get(code, code or "—"),
+            "active_timer": active_timer,
+            "timer_matters": get_timer_matters() if active_timer else [],
+            "timer_elapsed": (
+                elapsed_display(active_timer.started_at) if active_timer else "00:00:00"
+            ),
+            "timer_open": request.args.get("timer") == "open",
         }
 
 

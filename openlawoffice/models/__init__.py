@@ -3,6 +3,7 @@
 Importing this package registers every model with SQLAlchemy's metadata.
 """
 
+from .active_timer import ActiveTimer
 from .audit import AuditEvent, record_event
 from .client import CLIENT_TYPES, Client
 from .contact import Contact
@@ -26,6 +27,7 @@ from .user import (
 
 __all__ = [
     "ADMIN_PROFESSIONAL_ROLE_DEFAULT",
+    "ActiveTimer",
     "AuditEvent",
     "CLIENT_TYPES",
     "Client",

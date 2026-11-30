@@ -31,8 +31,8 @@ ROLE_CHOICES = [SelectChoice("", "Select a role")] + [
 ]
 
 
-def _strip(value: str | None) -> str:
-    return value.strip() if isinstance(value, str) else ""
+def _strip(value):
+    return value.strip() if isinstance(value, str) else value
 
 
 class UserDetailsForm(FlaskForm):

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, ForeignKey, Numeric, String
+from sqlalchemy import Date, ForeignKey, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..extensions import db
@@ -29,6 +29,7 @@ class TimeEntry(db.Model):
     working_hours: Mapped[Decimal] = mapped_column(Numeric(4, 1), nullable=False)
     billing_hours: Mapped[Decimal] = mapped_column(Numeric(4, 1), nullable=False)
     billing_rate: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    narrative: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utcnow, nullable=False
     )

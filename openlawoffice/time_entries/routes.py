@@ -30,6 +30,10 @@ def _can_manage(entry: TimeEntry) -> bool:
     )
 
 
+def _optional_rate(value):
+    return None if value in (None, "") else value
+
+
 def _visible_query():
     query = select(TimeEntry)
     if not current_user.is_admin:
@@ -69,6 +73,10 @@ def index():
 @login_required
 def create():
     form = TimeEntryForm()
+    if request.method == "GET" and not form.billing_rate.data:
+        default_rate = current_user.default_billing_rate
+        if default_rate is not None:
+            form.billing_rate.data = f"{default_rate:.2f}"
 
     if form.validate_on_submit():
         matter = db.session.get(Matter, form.matter_id.data)
@@ -82,7 +90,8 @@ def create():
                 timekeeper_name=current_user.full_name,
                 working_hours=form.working_hours.data,
                 billing_hours=form.billing_hours.data,
-                billing_rate=current_user.default_billing_rate,
+                billing_rate=_optional_rate(form.billing_rate.data),
+                narrative=form.narrative.data,
             )
             db.session.add(entry)
             db.session.flush()
@@ -106,7 +115,6 @@ def create():
         form=form,
         entry=None,
         timekeeper_name=current_user.full_name,
-        billing_rate=current_user.default_billing_rate,
     )
 
 
@@ -130,6 +138,8 @@ def edit(entry_id: int):
                 "matter_id": matter.id,
                 "working_hours": form.working_hours.data,
                 "billing_hours": form.billing_hours.data,
+                "billing_rate": _optional_rate(form.billing_rate.data),
+                "narrative": form.narrative.data,
             }
             changed = []
             for field_name, value in values.items():
@@ -155,7 +165,6 @@ def edit(entry_id: int):
         form=form,
         entry=entry,
         timekeeper_name=entry.timekeeper_name,
-        billing_rate=entry.billing_rate,
     )
 
 
