@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_forms.html" import field %}
+
+{% block title %}{{ "Edit Time Entry" if entry else "New Time Entry" }} &middot; {{ firm.name if firm else app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Time</p>
+    <h1>{{ "Edit Time Entry" if entry else "New Time Entry" }}</h1>
+    <p class="lede">
+      Record working and billing hours against one matter. Hours must be in
+      0.1 increments and cannot exceed 24.0.
+    </p>
+  </div>
+  <div class="page-head-meta">
+    <a class="button button-secondary" href="{{ url_for('time.index') }}">Back to Time Entries</a>
+  </div>
+</div>
+
+{% if not form.has_matters %}
+  <div class="alert alert-error" role="alert">
+    No matters are available. Create a client and matter before recording time.
+  </div>
+{% endif %}
+
+<form method="post" class="settings-form" novalidate>
+  {{ form.hidden_tag() }}
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Time Details</h2>
+      {% if entry %}<span class="chip chip-muted">Entry {{ entry.id }}</span>{% endif %}
+    </div>
+
+    <div class="time-readonly">
+      <div class="read-only-field">
+        <span class="field-label">Timekeeper</span>
+        <p class="read-only-value">{{ timekeeper_name }}</p>
+      </div>
+      <div class="read-only-field">
+        <span class="field-label">Billing Rate</span>
+        <p class="read-only-value">
+          {% if billing_rate is not none %}
+            {{ billing_rate|rate }}
+          {% else %}
+            No default billing rate set
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div>{{ field(form.entry_date) }}</div>
+      <div>{{ field(form.matter_id) }}</div>
+      <div>{{ field(form.working_hours) }}</div>
+      <div>{{ field(form.billing_hours) }}</div>
+    </div>
+
+    <p class="field-hint">
+      Working hours must be greater than zero. Billing hours may be zero.
+    </p>
+  </section>
+
+  <div class="settings-actions">
+    <a class="button button-secondary" href="{{ url_for('time.index') }}">Cancel</a>
+    {% if form.has_matters %}
+      {{ form.submit(class_="button button-primary") }}
+    {% else %}
+      {{ form.submit(class_="button button-primary", disabled=True) }}
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

@@ -6,7 +6,7 @@
 <div class="page-head">
   <div>
     <p class="eyebrow">Dashboard</p>
-    <h1>Good to see you, {{ current_user.full_name.split()[0] }}.</h1>
+    <h1>Good to See You, {{ current_user.full_name.split()[0] }}.</h1>
     <p class="lede">
       Your firm&rsquo;s workspace is ready. Timekeeping, billing, and matter
       management will appear here as they are built.
@@ -27,12 +27,14 @@
     </p>
   </article>
   <article class="stat-card">
-    <p class="stat-label">Time this week</p>
-    <p class="stat-value">&mdash;</p>
-    <p class="stat-note">Time tracking will roll up here.</p>
+    <p class="stat-label">Time This Week</p>
+    <p class="stat-value">{{ time_this_week|hours }}</p>
+    <p class="stat-note">
+      <a href="{{ url_for('time.index') }}">View time entries</a> &middot; hours
+    </p>
   </article>
   <article class="stat-card">
-    <p class="stat-label">Outstanding invoices</p>
+    <p class="stat-label">Outstanding Invoices</p>
     <p class="stat-value">&mdash;</p>
     <p class="stat-note">Billing and payment status will appear here.</p>
   </article>
@@ -41,7 +43,7 @@
 <div class="panel-grid">
   <section class="panel">
     <div class="panel-head">
-      <h2>Your account</h2>
+      <h2>Your Account</h2>
       <span class="chip chip-muted">{{ current_user.role|capitalize }}</span>
     </div>
     <dl class="detail-list">
@@ -66,20 +68,20 @@
 
   <section class="panel">
     <div class="panel-head">
-      <h2>Getting started</h2>
+      <h2>Getting Started</h2>
     </div>
     <ul class="checklist">
       {% if current_user.is_admin %}
       <li class="is-done">
         <span class="check" aria-hidden="true">&#10003;</span>
-        <span><strong>Administrator account created</strong><small>Setup is locked and this account can sign in.</small></span>
+        <span><strong>Administrator Account Created</strong><small>Setup is locked and this account can sign in.</small></span>
       </li>
       <li class="{% if firm_settings_reviewed %}is-done{% endif %}"
           data-checklist-item="firm-settings"
           data-complete="{{ 'true' if firm_settings_reviewed else 'false' }}">
         <span class="check" aria-hidden="true">{% if firm_settings_reviewed %}&#10003;{% endif %}</span>
         <span>
-          <strong>Review firm settings</strong>
+          <strong>Review Firm Settings</strong>
           <small>
             {% if firm_settings_reviewed %}
               Firm details are saved and used across the app.
@@ -90,20 +92,36 @@
           </small>
         </span>
       </li>
-      {% endif %}
-      {% if current_user.is_admin %}
+      <li class="{% if client_count %}is-done{% endif %}"
+          data-checklist-item="first-client"
+          data-complete="{{ 'true' if client_count else 'false' }}">
+        <span class="check" aria-hidden="true">{% if client_count %}&#10003;{% endif %}</span>
+        <span>
+          <strong>Create Your First Client</strong>
+          <small>
+            {% if client_count %}
+              Your first client has been created.
+              <a href="{{ url_for('clients.index') }}">View clients</a>
+            {% else %}
+              <a href="{{ url_for('clients.create') }}">Create your first client.</a>
+            {% endif %}
+          </small>
+        </span>
+      </li>
       <li class="{% if matter_count %}is-done{% endif %}"
           data-checklist-item="first-matter"
           data-complete="{{ 'true' if matter_count else 'false' }}">
         <span class="check" aria-hidden="true">{% if matter_count %}&#10003;{% endif %}</span>
         <span>
-          <strong>Add your first matter</strong>
+          <strong>Add Your First Matter</strong>
           <small>
             {% if matter_count %}
               Your first matter is open.
               <a href="{{ url_for('matters.index') }}">View matters</a>
-            {% else %}
+            {% elif client_count %}
               <a href="{{ url_for('matters.create') }}">Create your first matter.</a>
+            {% else %}
+              Create a client before opening a matter.
             {% endif %}
           </small>
         </span>
@@ -111,11 +129,11 @@
       {% endif %}
       <li>
         <span class="check" aria-hidden="true"></span>
-        <span><strong>Track billable time</strong><small>Timer and manual entries are planned.</small></span>
+        <span><strong>Track Billable Time</strong><small>Timer and manual entries are planned.</small></span>
       </li>
       <li>
         <span class="check" aria-hidden="true"></span>
-        <span><strong>Draft and send a bill</strong><small>Invoice generation and delivery are planned.</small></span>
+        <span><strong>Draft and Send a Bill</strong><small>Invoice generation and delivery are planned.</small></span>
       </li>
     </ul>
   </section>
@@ -128,11 +146,11 @@
   </div>
   <div class="roadmap-grid">
     <article>
-      <h3>Matters &amp; contacts</h3>
+      <h3>Matters &amp; Contacts</h3>
       <p>Open matters, associate clients and opposing parties, and keep a clean activity history.</p>
     </article>
     <article>
-      <h3>Time &amp; expenses</h3>
+      <h3>Time &amp; Expenses</h3>
       <p>Capture billable and non-billable time against matters, with rates and narrative entries.</p>
     </article>
     <article>

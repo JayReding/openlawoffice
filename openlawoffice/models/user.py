@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 
 from flask_login import UserMixin
-from sqlalchemy import Boolean, String
+from sqlalchemy import Boolean, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -16,6 +17,7 @@ ROLE_ADMIN = "admin"
 ROLE_MEMBER = "member"
 
 PROFESSIONAL_ROLE_DEFAULT = "Associate"
+ADMIN_PROFESSIONAL_ROLE_DEFAULT = "Partner"
 PROFESSIONAL_ROLES = (
     "Associate",
     "Partner",
@@ -47,6 +49,9 @@ class User(UserMixin, db.Model):
     telephone: Mapped[str | None] = mapped_column(String(32), nullable=True)
     office: Mapped[str | None] = mapped_column(String(100), nullable=True)
     department: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    default_billing_rate: Mapped[Decimal | None] = mapped_column(
+        Numeric(10, 2), nullable=True
+    )
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     failed_login_count: Mapped[int] = mapped_column(default=0, nullable=False)

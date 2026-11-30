@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_forms.html" import field %}
 
-{% block title %}Matter types &middot; {{ firm.name if firm else app_name }}{% endblock %}
+{% block title %}Matter Types &middot; {{ firm.name if firm else app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-head">
@@ -22,7 +22,7 @@
 
 <section class="panel">
   <div class="panel-head">
-    <h2>Add a custom type</h2>
+    <h2>Add a Custom Type</h2>
   </div>
   <p class="panel-hint">
     Custom types appear in the matter type menu immediately after they are added.
@@ -36,7 +36,7 @@
 
 <section class="panel">
   <div class="panel-head">
-    <h2>All matter types</h2>
+    <h2>All Matter Types</h2>
     <span class="chip chip-muted">{{ matter_types|length }}</span>
   </div>
   <div class="table-wrap">

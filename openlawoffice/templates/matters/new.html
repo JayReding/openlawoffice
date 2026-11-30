@@ -1,22 +1,38 @@
 {% extends "base.html" %}
 {% from "_forms.html" import field %}
 
-{% block title %}New matter &middot; {{ firm.name if firm else app_name }}{% endblock %}
+{% block title %}{{ "Edit Matter" if matter else "New Matter" }} &middot; {{ firm.name if firm else app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-head">
   <div>
-    <p class="eyebrow">Matters</p>
-    <h1>New matter</h1>
+    <p class="eyebrow">Matters{% if matter and matter.matter_number %} · {{ matter.number_display }}{% endif %}</p>
+    <h1>{{ "Edit Matter" if matter else "New Matter" }}</h1>
     <p class="lede">
-      Name the matter, choose its type and jurisdiction, and add any useful
-      detail. Only the description is optional.
+      {% if matter %}
+        Update the matter details and assigned attorneys.
+      {% else %}
+        Choose the client, matter type, and jurisdiction, then add any useful
+        detail. Only the description is optional.
+      {% endif %}
     </p>
   </div>
   <div class="page-head-meta">
-    <a class="button button-secondary" href="{{ url_for('matters.index') }}">Back to matters</a>
+    {% if matter %}
+      <a class="button button-secondary" href="{{ url_for('matters.detail', matter_id=matter.id) }}">Back to matter</a>
+    {% else %}
+      <a class="button button-secondary" href="{{ url_for('matters.index') }}">Back to matters</a>
+    {% endif %}
   </div>
 </div>
+
+{% if not form.has_clients %}
+  <div class="alert alert-error" role="alert">
+    No clients are available.
+    <a href="{{ url_for('clients.create') }}">Create a client</a>
+    before creating a matter.
+  </div>
+{% endif %}
 
 {% if not form.has_active_types %}
   <div class="alert alert-error" role="alert">
@@ -35,12 +51,34 @@
 
   <section class="panel">
     <div class="panel-head">
-      <h2>Matter details</h2>
+      <h2>Matter Details</h2>
+      {% if matter and matter.matter_number %}
+        <span class="chip chip-gold">{{ matter.number_display }}</span>
+      {% endif %}
     </div>
 
     {{ field(form.title) }}
 
-    <div class="form-grid">
+    <div class="form-grid form-grid-3">
+      <div>
+        {% if matter and matter.client %}
+          <div class="read-only-field">
+            <span class="field-label">Client</span>
+            <p class="read-only-value">
+              {{ matter.client.number_display }} — {{ matter.client.name }}
+            </p>
+            <p class="field-hint">A matter&rsquo;s client cannot be changed after creation.</p>
+          </div>
+          <input type="hidden" name="client_id" value="{{ matter.client_id }}">
+        {% else %}
+          {{ field(form.client_id) }}
+          {% if not form.has_clients %}
+            <p class="field-hint">
+              <a href="{{ url_for('clients.create') }}">Create a client</a> first.
+            </p>
+          {% endif %}
+        {% endif %}
+      </div>
       <div>
         {{ field(form.matter_type_id) }}
         {% if current_user.is_admin %}
@@ -53,6 +91,11 @@
       <div>{{ field(form.jurisdiction) }}</div>
     </div>
 
+    <div class="form-grid">
+      <div>{{ field(form.originating_attorney_id) }}</div>
+      <div>{{ field(form.responsible_attorney_id) }}</div>
+    </div>
+
     {{ field(
       form.description,
       hint="Optional. Add facts, scope, goals, or other context for this matter."
@@ -60,8 +103,12 @@
   </section>
 
   <div class="settings-actions">
-    <a class="button button-secondary" href="{{ url_for('matters.index') }}">Cancel</a>
-    {% if form.has_active_types %}
+    {% if matter %}
+      <a class="button button-secondary" href="{{ url_for('matters.detail', matter_id=matter.id) }}">Cancel</a>
+    {% else %}
+      <a class="button button-secondary" href="{{ url_for('matters.index') }}">Cancel</a>
+    {% endif %}
+    {% if form.has_active_types and form.has_clients %}
       {{ form.submit(class_="button button-primary") }}
     {% else %}
       {{ form.submit(class_="button button-primary", disabled=True) }}

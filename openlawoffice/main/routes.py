@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from flask import (
     Blueprint,
@@ -22,7 +25,7 @@ from ..bootstrap import is_initialized
 from ..branding import stored_logo_path
 from ..extensions import db
 from ..firm_service import get_firm, has_saved_firm_settings
-from ..models import Matter
+from ..models import Client, Matter, TimeEntry
 
 bp = Blueprint("main", __name__)
 
@@ -38,10 +41,27 @@ def index():
 @login_required
 def dashboard():
     matter_count = db.session.scalar(select(func.count(Matter.id))) or 0
+    client_count = db.session.scalar(select(func.count(Client.id))) or 0
+
+    timezone = ZoneInfo(current_app.config.get("TIMEZONE", "UTC"))
+    today = datetime.now(timezone).date()
+    week_start = today - timedelta(days=today.weekday())
+    week_end = week_start + timedelta(days=6)
+    week_hours = db.session.scalar(
+        select(func.coalesce(func.sum(TimeEntry.working_hours), 0)).where(
+            TimeEntry.user_id == current_user.id,
+            TimeEntry.entry_date >= week_start,
+            TimeEntry.entry_date <= week_end,
+        )
+    )
+    time_this_week = Decimal(str(week_hours or 0))
+
     return render_template(
         "main/dashboard.html",
         firm_settings_reviewed=has_saved_firm_settings(),
         matter_count=matter_count,
+        client_count=client_count,
+        time_this_week=time_this_week,
     )
 
 

@@ -19,7 +19,13 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from .extensions import db
-from .models import PROFESSIONAL_ROLE_DEFAULT, User
+from .models import (
+    ADMIN_PROFESSIONAL_ROLE_DEFAULT,
+    PROFESSIONAL_ROLE_DEFAULT,
+    ROLE_ADMIN,
+    AuditEvent,
+    User,
+)
 from .validation import normalize_username
 
 USER_COLUMN_DDL = {
@@ -30,26 +36,38 @@ USER_COLUMN_DDL = {
         f"VARCHAR(40) NOT NULL DEFAULT '{PROFESSIONAL_ROLE_DEFAULT}'"
     ),
     "department": "VARCHAR(100)",
+    "default_billing_rate": "NUMERIC(10, 2)",
 }
 
+MATTER_COLUMN_DDL = {
+    "client_id": "INTEGER REFERENCES clients(id) ON DELETE RESTRICT",
+    "matter_number": "INTEGER",
+    "originating_attorney_id": ("INTEGER REFERENCES users(id) ON DELETE SET NULL"),
+    "responsible_attorney_id": ("INTEGER REFERENCES users(id) ON DELETE SET NULL"),
+}
 
-def _column_names(engine: Engine) -> set[str]:
-    return {column["name"] for column in inspect(engine).get_columns("users")}
+ADMIN_PROFESSIONAL_ROLE_MIGRATION = "system.admin_professional_role_defaulted"
 
 
-def _add_missing_columns(engine: Engine) -> None:
-    existing = _column_names(engine)
-    for name, ddl in USER_COLUMN_DDL.items():
+def _column_names(engine: Engine, table: str) -> set[str]:
+    return {column["name"] for column in inspect(engine).get_columns(table)}
+
+
+def _add_missing_columns(engine: Engine, table: str, columns: dict[str, str]) -> None:
+    existing = _column_names(engine, table)
+    for name, ddl in columns.items():
         if name in existing:
             continue
         try:
             with engine.begin() as connection:
-                connection.execute(text(f"ALTER TABLE users ADD COLUMN {name} {ddl}"))
+                connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
         except SQLAlchemyError:
             # Another worker may have added it between our check and ALTER.
-            if name not in _column_names(engine):
+            if name not in _column_names(engine, table):
                 raise
-            current_app.logger.debug("User column %s was added concurrently.", name)
+            current_app.logger.debug(
+                "%s column %s was added concurrently.", table, name
+            )
 
 
 def _username_seed(user: User) -> str:
@@ -135,13 +153,99 @@ def _ensure_username_index(engine: Engine) -> None:
         )
 
 
+def _migrate_admin_professional_role_default() -> None:
+    """Move existing admins from the old Associate default to Partner once.
+
+    A system audit event acts as the migration marker, so an administrator who
+    later chooses Associate intentionally is not reset on every startup.
+    """
+    migrated = db.session.scalar(
+        select(AuditEvent.id).where(
+            AuditEvent.action == ADMIN_PROFESSIONAL_ROLE_MIGRATION
+        )
+    )
+    if migrated is not None:
+        return
+
+    admins = db.session.scalars(
+        select(User).where(
+            User.role == ROLE_ADMIN,
+            User.professional_role == PROFESSIONAL_ROLE_DEFAULT,
+        )
+    ).all()
+    for admin in admins:
+        admin.professional_role = ADMIN_PROFESSIONAL_ROLE_DEFAULT
+
+    db.session.add(
+        AuditEvent(
+            action=ADMIN_PROFESSIONAL_ROLE_MIGRATION,
+            detail={
+                "from": PROFESSIONAL_ROLE_DEFAULT,
+                "to": ADMIN_PROFESSIONAL_ROLE_DEFAULT,
+                "changed": len(admins),
+            },
+        )
+    )
+    try:
+        db.session.commit()
+    except SQLAlchemyError:  # pragma: no cover - concurrent startup race
+        db.session.rollback()
+        current_app.logger.warning(
+            "Could not apply the administrator professional-role default.",
+            exc_info=True,
+        )
+
+
 def upgrade_user_schema() -> None:
     """Add missing user profile columns and backfill legacy usernames."""
     engine = db.engine
     if not inspect(engine).has_table("users"):
         return
 
-    _add_missing_columns(engine)
+    _add_missing_columns(engine, "users", USER_COLUMN_DDL)
     _ensure_professional_role_default()
     _backfill_usernames()
     _ensure_username_index(engine)
+    _migrate_admin_professional_role_default()
+
+
+def upgrade_matter_schema() -> None:
+    """Add matter attorney assignments and client numbering columns."""
+    engine = db.engine
+    if not inspect(engine).has_table("matters"):
+        return
+    _add_missing_columns(engine, "matters", MATTER_COLUMN_DDL)
+    _ensure_matter_number_index(engine)
+
+
+def _ensure_matter_number_index(engine: Engine) -> None:
+    inspector = inspect(engine)
+    for index in inspector.get_indexes("matters"):
+        if index.get("unique") and index.get("column_names") == [
+            "client_id",
+            "matter_number",
+        ]:
+            return
+    for constraint in inspector.get_unique_constraints("matters") or []:
+        if constraint.get("column_names") == ["client_id", "matter_number"]:
+            return
+
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "CREATE UNIQUE INDEX uq_matters_client_number "
+                    "ON matters (client_id, matter_number)"
+                )
+            )
+    except SQLAlchemyError:  # pragma: no cover - concurrent startup race
+        current_app.logger.warning(
+            "Could not create the matter client/number index.",
+            exc_info=True,
+        )
+
+
+def upgrade_schema() -> None:
+    """Run all additive schema upgrades."""
+    upgrade_user_schema()
+    upgrade_matter_schema()

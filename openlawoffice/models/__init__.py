@@ -4,11 +4,19 @@ Importing this package registers every model with SQLAlchemy's metadata.
 """
 
 from .audit import AuditEvent, record_event
+from .client import CLIENT_TYPES, Client
 from .contact import Contact
 from .firm import Firm
-from .matter import Matter, MatterType
+from .matter import (
+    MATTER_CONTACT_CLASSIFICATIONS,
+    Matter,
+    MatterContact,
+    MatterType,
+)
+from .time_entry import TimeEntry
 from .types import UTCDateTime, utcnow
 from .user import (
+    ADMIN_PROFESSIONAL_ROLE_DEFAULT,
     PROFESSIONAL_ROLE_DEFAULT,
     PROFESSIONAL_ROLES,
     ROLE_ADMIN,
@@ -17,15 +25,21 @@ from .user import (
 )
 
 __all__ = [
+    "ADMIN_PROFESSIONAL_ROLE_DEFAULT",
     "AuditEvent",
+    "CLIENT_TYPES",
+    "Client",
     "Contact",
     "Firm",
+    "MATTER_CONTACT_CLASSIFICATIONS",
     "Matter",
+    "MatterContact",
     "MatterType",
     "PROFESSIONAL_ROLE_DEFAULT",
     "PROFESSIONAL_ROLES",
     "ROLE_ADMIN",
     "ROLE_MEMBER",
+    "TimeEntry",
     "UTCDateTime",
     "User",
     "record_event",

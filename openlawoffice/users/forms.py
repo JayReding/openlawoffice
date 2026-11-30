@@ -18,7 +18,12 @@ from wtforms.validators import (
 from ..extensions import db
 from ..models import PROFESSIONAL_ROLE_DEFAULT, PROFESSIONAL_ROLES, User
 from ..security import normalize_email, password_policy_errors
-from ..validation import normalize_us_phone, normalize_username, username_error
+from ..validation import (
+    normalize_us_phone,
+    normalize_username,
+    parse_billing_rate,
+    username_error,
+)
 
 PASSWORD_MAX_LENGTH = 128
 ROLE_CHOICES = [SelectChoice("", "Select a role")] + [
@@ -71,6 +76,12 @@ class UserDetailsForm(FlaskForm):
         filters=[_strip],
         validators=[Optional(), Length(max=100)],
     )
+    default_billing_rate = StringField(
+        "Default Billing Rate (USD/hour)",
+        filters=[_strip],
+        validators=[Optional(), Length(max=20)],
+        render_kw={"inputmode": "decimal", "placeholder": "250.00"},
+    )
 
     def __init__(self, *args, user: User | None = None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -99,6 +110,12 @@ class UserDetailsForm(FlaskForm):
             return
         try:
             field.data = normalize_us_phone(field.data)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+
+    def validate_default_billing_rate(self, field):
+        try:
+            field.data = parse_billing_rate(field.data)
         except ValueError as exc:
             raise ValidationError(str(exc)) from exc
 

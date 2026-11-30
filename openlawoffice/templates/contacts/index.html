@@ -91,11 +91,11 @@
   <section class="panel empty-state">
     <span class="empty-state-mark" aria-hidden="true">C</span>
     {% if query %}
-      <h2>No matching contacts</h2>
+      <h2>No Matching Contacts</h2>
       <p>Try a different name, organization, email address, or phone number.</p>
       <a class="button button-secondary" href="{{ url_for('contacts.index') }}">Clear search</a>
     {% else %}
-      <h2>No contacts yet</h2>
+      <h2>No Contacts Yet</h2>
       <p>Add a contact manually or import an existing address book or calendar export.</p>
       <div class="empty-state-actions">
         <a class="button button-primary" href="{{ url_for('contacts.create') }}">Create a contact</a>

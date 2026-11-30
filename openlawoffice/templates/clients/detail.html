@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}{{ client.name }} &middot; {{ firm.name if firm else app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Client {{ client.number_display }}</p>
+    <h1>{{ client.name }}</h1>
+    <div class="matter-chips">
+      <span class="chip chip-gold">Client {{ client.number_display }}</span>
+      <span class="chip chip-muted">{{ client.client_type }}</span>
+    </div>
+  </div>
+  <div class="page-head-meta">
+    <a class="button button-secondary" href="{{ url_for('clients.index') }}">Back to clients</a>
+    {% if current_user.is_admin %}
+      <a class="button button-primary" href="{{ url_for('clients.edit', client_id=client.id) }}">Edit client</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel-grid">
+  <div class="settings-stack">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Contact Information</h2>
+      </div>
+      <dl class="detail-list">
+        <div>
+          <dt>Email</dt>
+          <dd>
+            {% if client.email %}
+              <a href="mailto:{{ client.email }}">{{ client.email }}</a>
+            {% else %}—{% endif %}
+          </dd>
+        </div>
+        <div>
+          <dt>Phone</dt>
+          <dd>{{ client.phone or "—" }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Address</h2>
+      </div>
+      {% if client.address_lines %}
+        <address class="contact-address">
+          {% for line in client.address_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+        </address>
+      {% else %}
+        <p class="muted-note">No address has been added.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Notes</h2>
+      </div>
+      {% if client.notes %}
+        <div class="contact-notes">{{ client.notes }}</div>
+      {% else %}
+        <p class="muted-note">No notes have been added.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="panel">
+    <div class="panel-head">
+      <h2>Client Details</h2>
+    </div>
+    <dl class="detail-list">
+      <div>
+        <dt>Client ID</dt>
+        <dd><span class="client-number">{{ client.number_display }}</span></dd>
+      </div>
+      <div>
+        <dt>Client type</dt>
+        <dd>{{ client.client_type }}</dd>
+      </div>
+      <div>
+        <dt>Matters</dt>
+        <dd>{{ matters|length }}</dd>
+      </div>
+      <div>
+        <dt>Added by</dt>
+        <dd>{{ client.created_by.full_name if client.created_by else "—" }}</dd>
+      </div>
+      <div>
+        <dt>Created</dt>
+        <dd>{{ client.created_at|localtime }}</dd>
+      </div>
+      <div>
+        <dt>Last updated</dt>
+        <dd>{{ client.updated_at|localtime }}</dd>
+      </div>
+    </dl>
+  </aside>
+</div>
+
+<section class="panel panel-wide">
+  <div class="panel-head">
+    <h2>Matters</h2>
+    <span class="chip chip-muted">{{ matters|length }}</span>
+  </div>
+  {% if matters %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Matter number</th>
+            <th scope="col">Matter</th>
+            <th scope="col">Type</th>
+            <th scope="col">Jurisdiction</th>
+            <th scope="col">Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for matter in matters %}
+            <tr>
+              <td><span class="client-number">{{ matter.number_display }}</span></td>
+              <td>
+                <a class="matter-link" href="{{ url_for('matters.detail', matter_id=matter.id) }}">
+                  {{ matter.title }}
+                </a>
+              </td>
+              <td>{{ matter.matter_type.name }}</td>
+              <td>{{ state_name(matter.jurisdiction) }}</td>
+              <td class="table-date">{{ matter.created_at|localtime("%b %d, %Y") }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted-note">No matters have been opened for this client.</p>
+    {% if current_user.is_admin %}
+      <p class="matter-snippet">
+        <a href="{{ url_for('matters.create', client_id=client.id) }}">Create a matter</a> for this client.
+      </p>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

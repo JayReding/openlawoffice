@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_forms.html" import field %}
 
-{% block title %}Firm settings &middot; {{ firm.name if firm else app_name }}{% endblock %}
+{% block title %}Firm Settings &middot; {{ firm.name if firm else app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-head">
@@ -27,7 +27,7 @@
     <div class="settings-stack">
       <section class="panel">
         <div class="panel-head">
-          <h2>Firm identity</h2>
+          <h2>Firm Identity</h2>
           <span class="chip chip-muted">Required</span>
         </div>
         {{ field(form.name, hint="The name that will appear on bills and throughout the app.") }}
@@ -35,7 +35,7 @@
 
       <section class="panel">
         <div class="panel-head">
-          <h2>Firm address</h2>
+          <h2>Firm Address</h2>
         </div>
         <div class="form-grid">
           <div class="field-span-2">{{ field(form.address_line_1) }}</div>
@@ -50,7 +50,7 @@
 
       <section class="panel">
         <div class="panel-head">
-          <h2>Contact information</h2>
+          <h2>Contact Information</h2>
         </div>
         <div class="form-grid">
           <div>{{ field(form.telephone) }}</div>
@@ -64,7 +64,7 @@
 
     <aside class="panel logo-panel">
       <div class="panel-head">
-        <h2>Firm logo</h2>
+        <h2>Firm Logo</h2>
       </div>
 
       {% if firm and firm.has_logo %}

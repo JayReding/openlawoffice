@@ -10,11 +10,20 @@ from wtforms.validators import DataRequired, Length, Optional, ValidationError
 
 from ..extensions import db
 from ..matter_seed import normalize_matter_type_name
-from ..models import MatterType
+from ..models import (
+    MATTER_CONTACT_CLASSIFICATIONS,
+    Client,
+    Contact,
+    MatterType,
+    User,
+)
 from ..us_states import US_STATES
 
 JURISDICTION_CHOICES = [SelectChoice("", "Select a jurisdiction")] + [
     SelectChoice(code, label) for code, label in US_STATES
+]
+CLASSIFICATION_CHOICES = [SelectChoice("", "Select a classification")] + [
+    SelectChoice(value, value) for value in MATTER_CONTACT_CLASSIFICATIONS
 ]
 
 
@@ -29,6 +38,11 @@ class MatterForm(FlaskForm):
         validators=[DataRequired(), Length(max=200)],
         render_kw={"autofocus": True, "autocomplete": "off"},
     )
+    client_id = SelectField(
+        "Client",
+        coerce=int,
+        validators=[DataRequired(message="Choose a client.")],
+    )
     matter_type_id = SelectField(
         "Matter type",
         coerce=int,
@@ -38,6 +52,16 @@ class MatterForm(FlaskForm):
         "Jurisdiction",
         choices=JURISDICTION_CHOICES,
         validators=[DataRequired(message="Choose a jurisdiction.")],
+    )
+    originating_attorney_id = SelectField(
+        "Originating attorney",
+        coerce=int,
+        validators=[Optional()],
+    )
+    responsible_attorney_id = SelectField(
+        "Responsible attorney",
+        coerce=int,
+        validators=[Optional()],
     )
     description = TextAreaField(
         "Matter description",
@@ -50,8 +74,24 @@ class MatterForm(FlaskForm):
     )
     submit = SubmitField("Create matter")
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, matter=None, **kwargs):
         super().__init__(*args, **kwargs)
+        clients = db.session.scalars(
+            select(Client).order_by(Client.client_number)
+        ).all()
+        self.client_id.choices = [SelectChoice("0", "Select a client")] + [
+            SelectChoice(
+                str(client.id),
+                f"{client.number_display} — {client.name}",
+            )
+            for client in clients
+        ]
+        if self.client_id.data is None:
+            if matter is not None and matter.client_id:
+                self.client_id.data = matter.client_id
+            else:
+                self.client_id.data = 0
+
         types = db.session.scalars(
             select(MatterType)
             .where(MatterType.active.is_(True))
@@ -61,9 +101,66 @@ class MatterForm(FlaskForm):
             SelectChoice(str(matter_type.id), matter_type.name) for matter_type in types
         ]
 
+        attorneys = db.session.scalars(
+            select(User)
+            .where(User.active.is_(True))
+            .order_by(func.lower(User.full_name))
+        ).all()
+        attorney_choices = [SelectChoice("0", "Not assigned")] + [
+            SelectChoice(
+                str(attorney.id),
+                f"{attorney.full_name} ({attorney.professional_role})",
+            )
+            for attorney in attorneys
+        ]
+        self.originating_attorney_id.choices = attorney_choices
+        self.responsible_attorney_id.choices = attorney_choices
+        if self.originating_attorney_id.data is None:
+            self.originating_attorney_id.data = 0
+        if self.responsible_attorney_id.data is None:
+            self.responsible_attorney_id.data = 0
+
     @property
     def has_active_types(self) -> bool:
         return len(self.matter_type_id.choices) > 1
+
+    @property
+    def has_clients(self) -> bool:
+        return len(self.client_id.choices) > 1
+
+
+class MatterContactLinkForm(FlaskForm):
+    contact_id = SelectField(
+        "Contact",
+        coerce=int,
+        validators=[DataRequired(message="Choose a contact.")],
+    )
+    classification = SelectField(
+        "Classification",
+        choices=CLASSIFICATION_CHOICES,
+        validators=[DataRequired(message="Choose a classification.")],
+    )
+    submit = SubmitField("Link contact")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        contacts = db.session.scalars(
+            select(Contact).order_by(
+                func.coalesce(func.lower(Contact.last_name), ""),
+                func.coalesce(func.lower(Contact.first_name), ""),
+                func.coalesce(func.lower(Contact.organization), ""),
+            )
+        ).all()
+        self.contact_id.choices = [SelectChoice("0", "Select a contact")] + [
+            SelectChoice(str(contact.id), self._contact_label(contact))
+            for contact in contacts
+        ]
+
+    @staticmethod
+    def _contact_label(contact: Contact) -> str:
+        if contact.organization and contact.full_name:
+            return f"{contact.display_name} — {contact.organization}"
+        return contact.display_name
 
 
 class MatterTypeForm(FlaskForm):

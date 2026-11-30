@@ -7,7 +7,7 @@
 <div class="page-head">
   <div>
     <p class="eyebrow">Settings / Users</p>
-    <h1>Edit user</h1>
+    <h1>Edit User</h1>
     <p class="lede">
       Update {{ user.full_name }}&rsquo;s profile. Use the reset password action
       from the user list to change sign-in credentials.
@@ -25,7 +25,7 @@
 
   <section class="panel">
     <div class="panel-head">
-      <h2>User details</h2>
+      <h2>User Details</h2>
       <span class="chip {{ 'chip-gold' if user.is_admin else 'chip-muted' }}">
         {{ "Administrator" if user.is_admin else "User" }}
       </span>
@@ -39,6 +39,7 @@
       <div>{{ field(form.office) }}</div>
       <div>{{ field(form.department) }}</div>
       <div>{{ field(form.professional_role) }}</div>
+      <div>{{ field(form.default_billing_rate, hint="Optional. Used as the starting rate for new time entries.") }}</div>
     </div>
   </section>
 

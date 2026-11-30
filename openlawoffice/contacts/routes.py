@@ -6,6 +6,7 @@ from dataclasses import asdict
 
 from flask import (
     Blueprint,
+    abort,
     flash,
     redirect,
     render_template,
@@ -14,11 +15,18 @@ from flask import (
 )
 from flask_login import current_user, login_required
 from sqlalchemy import func, or_, select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from ..auth.decorators import admin_required
 from ..extensions import db
-from ..models import Contact, record_event
-from .forms import ContactForm, ContactImportForm
+from ..models import (
+    MATTER_CONTACT_CLASSIFICATIONS,
+    Contact,
+    Matter,
+    MatterContact,
+    record_event,
+)
+from .forms import ContactForm, ContactImportForm, ContactMatterLinkForm
 from .importers import MAX_IMPORT_BYTES, ContactImportError, parse_contact_file
 
 bp = Blueprint("contacts", __name__, url_prefix="/contacts")
@@ -125,7 +133,26 @@ def create():
 @login_required
 def detail(contact_id: int):
     contact = db.get_or_404(Contact, contact_id)
-    return render_template("contacts/detail.html", contact=contact)
+    links = db.session.scalars(
+        select(MatterContact).where(MatterContact.contact_id == contact.id)
+    ).all()
+    order = {
+        classification: index
+        for index, classification in enumerate(MATTER_CONTACT_CLASSIFICATIONS)
+    }
+    links = sorted(
+        links,
+        key=lambda link: (
+            link.matter.title.casefold(),
+            order.get(link.classification, len(order)),
+        ),
+    )
+    return render_template(
+        "contacts/detail.html",
+        contact=contact,
+        matter_links=links,
+        matter_form=ContactMatterLinkForm(),
+    )
 
 
 @bp.route("/<int:contact_id>/edit", methods=["GET", "POST"])
@@ -272,3 +299,92 @@ def import_contacts():
             return redirect(url_for("contacts.index"))
 
     return render_template("contacts/import.html", form=form)
+
+
+@bp.post("/<int:contact_id>/matters")
+@admin_required
+def link_matter(contact_id: int):
+    contact = db.get_or_404(Contact, contact_id)
+    form = ContactMatterLinkForm()
+
+    if form.validate_on_submit():
+        matter = db.session.get(Matter, form.matter_id.data)
+        if matter is None:
+            flash("Choose a valid matter.", "error")
+        else:
+            existing = db.session.scalar(
+                select(MatterContact.id).where(
+                    MatterContact.matter_id == matter.id,
+                    MatterContact.contact_id == contact.id,
+                    MatterContact.classification == form.classification.data,
+                )
+            )
+            if existing is not None:
+                flash(
+                    "That contact is already linked to the matter with this "
+                    "classification.",
+                    "error",
+                )
+            else:
+                link = MatterContact(
+                    matter_id=matter.id,
+                    contact_id=contact.id,
+                    classification=form.classification.data,
+                    created_by_id=current_user.id,
+                )
+                db.session.add(link)
+                try:
+                    record_event(
+                        "matter.contact_linked",
+                        actor=current_user,
+                        detail={
+                            "matter_id": matter.id,
+                            "contact_id": contact.id,
+                            "classification": link.classification,
+                        },
+                    )
+                    db.session.commit()
+                except IntegrityError:
+                    db.session.rollback()
+                    flash(
+                        "That contact is already linked to the matter with "
+                        "this classification.",
+                        "error",
+                    )
+                else:
+                    flash(
+                        f'Contact linked to "{matter.title}" as {link.classification}.',
+                        "success",
+                    )
+    else:
+        flash("Choose a matter and classification.", "error")
+
+    return redirect(url_for("contacts.detail", contact_id=contact.id))
+
+
+@bp.post("/<int:contact_id>/matters/<int:link_id>/delete")
+@admin_required
+def unlink_matter(contact_id: int, link_id: int):
+    contact = db.get_or_404(Contact, contact_id)
+    link = db.get_or_404(MatterContact, link_id)
+    if link.contact_id != contact.id:
+        abort(404)
+
+    matter_title = link.matter.title
+    classification = link.classification
+    record_event(
+        "matter.contact_unlinked",
+        actor=current_user,
+        detail={
+            "matter_id": link.matter_id,
+            "contact_id": contact.id,
+            "classification": classification,
+        },
+    )
+    db.session.delete(link)
+    db.session.commit()
+    flash(
+        f'Contact removed from "{matter_title}" ({classification}).',
+        "success",
+    )
+    return redirect(url_for("contacts.detail", contact_id=contact.id))

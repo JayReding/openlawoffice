@@ -26,6 +26,7 @@
           <th scope="col">User</th>
           <th scope="col">Contact</th>
           <th scope="col">Role</th>
+          <th scope="col">Rate</th>
           <th scope="col">Office</th>
           <th scope="col">Access</th>
           <th scope="col" class="table-actions-heading">Actions</th>
@@ -54,6 +55,7 @@
               </span>
             </td>
             <td>{{ user.professional_role or "—" }}</td>
+            <td class="table-date">{{ user.default_billing_rate|rate }}</td>
             <td>
               <span class="user-cell">
                 {{ user.office or "—" }}

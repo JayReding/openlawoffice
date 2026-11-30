@@ -30,6 +30,10 @@ def _professional_role(value: str | None) -> str:
     return value or PROFESSIONAL_ROLE_DEFAULT
 
 
+def _billing_rate(value):
+    return None if value in (None, "") else value
+
+
 @bp.get("/", strict_slashes=False)
 @admin_required
 def index():
@@ -53,6 +57,7 @@ def create():
             office=_optional(form.office.data),
             professional_role=_professional_role(form.professional_role.data),
             department=_optional(form.department.data),
+            default_billing_rate=_billing_rate(form.default_billing_rate.data),
             role=ROLE_MEMBER,
             active=True,
         )
@@ -102,6 +107,7 @@ def edit(user_id: int):
             "office": _optional(form.office.data),
             "professional_role": _professional_role(form.professional_role.data),
             "department": _optional(form.department.data),
+            "default_billing_rate": _billing_rate(form.default_billing_rate.data),
         }
         for field_name, value in values.items():
             if getattr(target, field_name) != value:

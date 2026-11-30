@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% from "_forms.html" import field %}
 
-{% block title %}{{ "Edit contact" if contact else "New contact" }} &middot; {{ firm.name if firm else app_name }}{% endblock %}
+{% block title %}{{ "Edit Contact" if contact else "New Contact" }} &middot; {{ firm.name if firm else app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-head">
   <div>
     <p class="eyebrow">Contacts</p>
-    <h1>{{ "Edit contact" if contact else "New contact" }}</h1>
+    <h1>{{ "Edit Contact" if contact else "New Contact" }}</h1>
     <p class="lede">
       Enter a first name, last name, or organization. All other fields are
       optional.
@@ -27,7 +27,7 @@
 
   <section class="panel">
     <div class="panel-head">
-      <h2>Name and organization</h2>
+      <h2>Name and Organization</h2>
     </div>
     <div class="form-grid">
       <div>{{ field(form.first_name) }}</div>
@@ -39,7 +39,7 @@
 
   <section class="panel">
     <div class="panel-head">
-      <h2>Contact details</h2>
+      <h2>Contact Details</h2>
     </div>
     <div class="form-grid form-grid-3">
       <div>{{ field(form.email) }}</div>

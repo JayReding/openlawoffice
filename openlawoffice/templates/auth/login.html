@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_forms.html" import field %}
 
-{% block title %}Sign in &middot; {{ firm.name if firm else app_name }}{% endblock %}
+{% block title %}Sign In &middot; {{ firm.name if firm else app_name }}{% endblock %}
 {% block body_class %}auth-shell{% endblock %}
 {% block main_class %}auth-main{% endblock %}
 
@@ -40,7 +40,7 @@
 
   <section class="auth-panel">
     <div class="auth-panel-inner">
-      <h2>Welcome back</h2>
+      <h2>Welcome Back</h2>
       <p class="lede">Enter your firm account credentials to continue.</p>
 
       <form method="post" class="form" novalidate>

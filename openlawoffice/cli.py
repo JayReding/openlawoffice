@@ -4,12 +4,18 @@ from __future__ import annotations
 
 import click
 from email_validator import EmailNotValidError, validate_email
+from flask.cli import with_appcontext
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from .bootstrap import ensure_schema
 from .extensions import db
-from .models import PROFESSIONAL_ROLE_DEFAULT, ROLE_ADMIN, User, record_event
+from .models import (
+    ADMIN_PROFESSIONAL_ROLE_DEFAULT,
+    ROLE_ADMIN,
+    User,
+    record_event,
+)
 from .security import normalize_email, password_policy_errors
 from .validation import normalize_username, username_error
 
@@ -38,6 +44,7 @@ def _validated_name(raw: str) -> str:
 
 
 @click.command("init-db")
+@with_appcontext
 def init_db_command() -> None:
     """Create any missing database tables."""
     try:
@@ -52,6 +59,7 @@ def init_db_command() -> None:
 @click.option("--name", prompt="Full name")
 @click.option("--email", prompt="Email address")
 @click.password_option("--password", prompt="Password", confirmation_prompt=True)
+@with_appcontext
 def create_admin_command(username: str, email: str, name: str, password: str) -> None:
     """Create an additional administrator account."""
     try:
@@ -81,7 +89,7 @@ def create_admin_command(username: str, email: str, name: str, password: str) ->
         email=email,
         full_name=name,
         role=ROLE_ADMIN,
-        professional_role=PROFESSIONAL_ROLE_DEFAULT,
+        professional_role=ADMIN_PROFESSIONAL_ROLE_DEFAULT,
         active=True,
     )
     user.set_password(password)
@@ -105,6 +113,7 @@ def create_admin_command(username: str, email: str, name: str, password: str) ->
 @click.command("reset-password")
 @click.option("--email", prompt="Email address")
 @click.password_option("--password", prompt="New password", confirmation_prompt=True)
+@with_appcontext
 def reset_password_command(email: str, password: str) -> None:
     """Reset an account password and clear any login lockout."""
     email_normalized = _validated_email(email)

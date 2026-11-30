@@ -4,10 +4,24 @@ from __future__ import annotations
 
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField
-from wtforms import StringField, SubmitField, TextAreaField
-from wtforms.validators import Email, Length, Optional, ValidationError
+from sqlalchemy import func, select
+from wtforms import SelectField, StringField, SubmitField, TextAreaField
+from wtforms.fields.choices import SelectChoice
+from wtforms.validators import (
+    DataRequired,
+    Email,
+    Length,
+    Optional,
+    ValidationError,
+)
 
+from ..extensions import db
+from ..models import MATTER_CONTACT_CLASSIFICATIONS, Matter
 from ..security import normalize_email
+
+CLASSIFICATION_CHOICES = [SelectChoice("", "Select a classification")] + [
+    SelectChoice(value, value) for value in MATTER_CONTACT_CLASSIFICATIONS
+]
 
 
 def _strip(value: str | None) -> str:
@@ -125,3 +139,26 @@ class ContactImportForm(FlaskForm):
     def validate_file(self, field):
         if field.data is None or not getattr(field.data, "filename", ""):
             raise ValidationError("Choose a contact or calendar export file.")
+
+
+class ContactMatterLinkForm(FlaskForm):
+    matter_id = SelectField(
+        "Matter",
+        coerce=int,
+        validators=[DataRequired(message="Choose a matter.")],
+    )
+    classification = SelectField(
+        "Classification",
+        choices=CLASSIFICATION_CHOICES,
+        validators=[DataRequired(message="Choose a classification.")],
+    )
+    submit = SubmitField("Link to matter")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        matters = db.session.scalars(
+            select(Matter).order_by(func.lower(Matter.title))
+        ).all()
+        self.matter_id.choices = [SelectChoice("0", "Select a matter")] + [
+            SelectChoice(str(matter.id), matter.title) for matter in matters
+        ]

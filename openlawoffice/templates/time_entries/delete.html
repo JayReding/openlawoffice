@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Time Entry &middot; {{ firm.name if firm else app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Time</p>
+    <h1>Delete Time Entry</h1>
+    <p class="lede">This action permanently removes the time entry.</p>
+  </div>
+  <div class="page-head-meta">
+    <a class="button button-secondary" href="{{ url_for('time.index') }}">Back to Time Entries</a>
+  </div>
+</div>
+
+<section class="panel delete-panel">
+  <span class="delete-warning-icon" aria-hidden="true">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+  </span>
+  <h2>Delete This Time Entry?</h2>
+  <p class="delete-warning-copy">
+    This permanently deletes the time recorded on
+    {{ entry.entry_date.strftime("%b %d, %Y") }} for
+    {{ entry.matter.number_display }} &mdash; {{ entry.matter.title }}.
+  </p>
+
+  <dl class="detail-list delete-summary">
+    <div>
+      <dt>Timekeeper</dt>
+      <dd>{{ entry.timekeeper_name }}</dd>
+    </div>
+    <div>
+      <dt>Working Hours</dt>
+      <dd>{{ entry.working_hours|hours }}</dd>
+    </div>
+    <div>
+      <dt>Billing Hours</dt>
+      <dd>{{ entry.billing_hours|hours }}</dd>
+    </div>
+  </dl>
+
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="settings-actions delete-actions">
+      <a class="button button-secondary" href="{{ url_for('time.index') }}">Cancel</a>
+      <button type="submit" class="button button-danger">Delete Time Entry Permanently</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_forms.html" import field %}
+
+{% block title %}{{ "Edit Client" if client else "New Client" }} &middot; {{ firm.name if firm else app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Clients</p>
+    <h1>{{ "Edit Client" if client else "New Client" }}</h1>
+    <p class="lede">
+      {% if client %}
+        Update {{ client.name }}. The Client ID cannot be changed after creation.
+      {% else %}
+        The Client ID is generated automatically. You may replace it with another
+        unused six-digit number now, but it cannot be changed later.
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-head-meta">
+    {% if client %}
+      <a class="button button-secondary" href="{{ url_for('clients.detail', client_id=client.id) }}">Back to client</a>
+    {% else %}
+      <a class="button button-secondary" href="{{ url_for('clients.index') }}">Back to clients</a>
+    {% endif %}
+  </div>
+</div>
+
+<form method="post" class="settings-form" novalidate>
+  {{ form.hidden_tag() }}
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Client Identity</h2>
+    </div>
+
+    {% if client %}
+      <div class="read-only-field">
+        <span class="field-label">Client ID</span>
+        <p class="read-only-value">{{ client.number_display }}</p>
+        <p class="field-hint">Client IDs are permanent after creation.</p>
+      </div>
+      <div class="field-spacer"></div>
+    {% else %}
+      {{ field(form.client_number, hint="Six digits. The next available number is prefilled but may be replaced with any unused six-digit number.") }}
+      <div class="field-spacer"></div>
+    {% endif %}
+
+    <div class="form-grid">
+      <div>{{ field(form.name) }}</div>
+      <div>{{ field(form.client_type) }}</div>
+      <div>{{ field(form.email) }}</div>
+      <div>{{ field(form.phone) }}</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Address</h2>
+    </div>
+    <div class="form-grid">
+      <div class="field-span-2">{{ field(form.address_line_1) }}</div>
+      <div class="field-span-2">{{ field(form.address_line_2) }}</div>
+    </div>
+    <div class="form-grid form-grid-3">
+      <div>{{ field(form.city) }}</div>
+      <div>{{ field(form.state) }}</div>
+      <div>{{ field(form.postal_code) }}</div>
+    </div>
+    <div class="form-grid">
+      <div>{{ field(form.country) }}</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Notes</h2>
+    </div>
+    {{ field(form.notes, hint="Optional context about the client relationship.") }}
+  </section>
+
+  <div class="settings-actions">
+    {% if client %}
+      <a class="button button-secondary" href="{{ url_for('clients.detail', client_id=client.id) }}">Cancel</a>
+    {% else %}
+      <a class="button button-secondary" href="{{ url_for('clients.index') }}">Cancel</a>
+    {% endif %}
+    {{ form.submit(class_="button button-primary") }}
+  </div>
+</form>
+{% endblock %}

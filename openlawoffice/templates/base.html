@@ -34,11 +34,14 @@
         <nav class="main-nav" aria-label="Primary">
           <a class="nav-link{% if request.endpoint == 'main.dashboard' %} is-active{% endif %}"
              href="{{ url_for('main.dashboard') }}">Dashboard</a>
+          <a class="nav-link{% if request.endpoint and request.endpoint.startswith('clients.') %} is-active{% endif %}"
+             href="{{ url_for('clients.index') }}">Clients</a>
           <a class="nav-link{% if request.endpoint and request.endpoint.startswith('matters.') %} is-active{% endif %}"
              href="{{ url_for('matters.index') }}">Matters</a>
           <a class="nav-link{% if request.endpoint and request.endpoint.startswith('contacts.') %} is-active{% endif %}"
              href="{{ url_for('contacts.index') }}">Contacts</a>
-          <span class="nav-link nav-link-muted" title="Planned for a future release">Time</span>
+          <a class="nav-link{% if request.endpoint and request.endpoint.startswith('time.') %} is-active{% endif %}"
+             href="{{ url_for('time.index') }}">Time</a>
           <span class="nav-link nav-link-muted" title="Planned for a future release">Billing</span>
           {% if current_user.is_admin %}
             <a class="nav-link{% if request.endpoint == 'settings.firm' %} is-active{% endif %}"

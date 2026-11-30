@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_forms.html" import field %}
 
 {% block title %}{{ contact.display_name }} &middot; {{ firm.name if firm else app_name }}{% endblock %}
 
@@ -9,7 +10,13 @@
     <h1>{{ contact.display_name }}</h1>
     {% if contact.organization or contact.job_title %}
       <p class="lede">
-        {{ contact.job_title }}{% if contact.job_title and contact.organization %} at {% endif %}{{ contact.organization }}
+        {% if contact.job_title and contact.organization %}
+          {{ contact.job_title }} at {{ contact.organization }}
+        {% elif contact.job_title %}
+          {{ contact.job_title }}
+        {% else %}
+          {{ contact.organization }}
+        {% endif %}
       </p>
     {% endif %}
     <div class="matter-chips">
@@ -27,7 +34,7 @@
   <div class="settings-stack">
     <section class="panel">
       <div class="panel-head">
-        <h2>Contact information</h2>
+        <h2>Contact Information</h2>
       </div>
       <dl class="detail-list">
         <div>
@@ -76,7 +83,7 @@
 
   <aside class="panel">
     <div class="panel-head">
-      <h2>Record details</h2>
+      <h2>Record Details</h2>
     </div>
     <dl class="detail-list">
       <div>
@@ -106,4 +113,74 @@
     </dl>
   </aside>
 </div>
+
+<section class="panel panel-wide">
+  <div class="panel-head">
+    <h2>Linked Matters</h2>
+    <span class="chip chip-muted">{{ matter_links|length }}</span>
+  </div>
+
+  {% if matter_links %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Matter</th>
+            <th scope="col">Type</th>
+            <th scope="col">Classification</th>
+            {% if current_user.is_admin %}
+              <th scope="col" class="table-actions-heading">Action</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for link in matter_links %}
+            <tr>
+              <td>
+                <a class="matter-link" href="{{ url_for('matters.detail', matter_id=link.matter.id) }}">
+                  {{ link.matter.title }}
+                </a>
+              </td>
+              <td>{{ link.matter.matter_type.name }}</td>
+              <td><span class="chip">{{ link.classification }}</span></td>
+              {% if current_user.is_admin %}
+                <td class="table-actions">
+                  <form method="post"
+                        action="{{ url_for('contacts.unlink_matter', contact_id=contact.id, link_id=link.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="button button-danger button-small">Remove</button>
+                  </form>
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted-note">This contact is not linked to any matters yet.</p>
+  {% endif %}
+
+  {% if current_user.is_admin %}
+    {% if matter_form.matter_id.choices|length > 1 %}
+      <form method="post"
+            action="{{ url_for('contacts.link_matter', contact_id=contact.id) }}"
+            class="association-form" novalidate>
+        {{ matter_form.hidden_tag() }}
+        <div class="association-grid">
+          {{ field(matter_form.matter_id) }}
+          {{ field(matter_form.classification) }}
+          <div class="association-submit">
+            {{ matter_form.submit(class_="button button-primary") }}
+          </div>
+        </div>
+      </form>
+    {% else %}
+      <p class="matter-snippet">
+        No matters are available.
+        <a href="{{ url_for('matters.create') }}">Create a matter</a> first.
+      </p>
+    {% endif %}
+  {% endif %}
+</section>
 {% endblock %}

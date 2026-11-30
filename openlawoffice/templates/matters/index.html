@@ -19,10 +19,12 @@
 {% if matters %}
   <section class="panel matter-list-panel">
     <div class="table-wrap">
-      <table class="data-table">
+      <table class="data-table matters-table">
         <thead>
           <tr>
+            <th scope="col">Number</th>
             <th scope="col">Matter</th>
+            <th scope="col">Client</th>
             <th scope="col">Type</th>
             <th scope="col">Jurisdiction</th>
             <th scope="col">Created</th>
@@ -31,12 +33,22 @@
         <tbody>
           {% for matter in matters %}
             <tr>
+              <td><span class="client-number">{{ matter.number_display }}</span></td>
               <td>
                 <a class="matter-link" href="{{ url_for('matters.detail', matter_id=matter.id) }}">
                   {{ matter.title }}
                 </a>
                 {% if matter.short_description %}
                   <span class="matter-snippet">{{ matter.short_description }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if matter.client %}
+                  <a href="{{ url_for('clients.detail', client_id=matter.client.id) }}">
+                    {{ matter.client.name }}
+                  </a>
+                {% else %}
+                  —
                 {% endif %}
               </td>
               <td>{{ matter.matter_type.name }}</td>
@@ -51,7 +63,7 @@
 {% else %}
   <section class="panel empty-state">
     <span class="empty-state-mark" aria-hidden="true">M</span>
-    <h2>No matters yet</h2>
+    <h2>No Matters Yet</h2>
     {% if current_user.is_admin %}
       <p>Create the first matter to begin organizing the firm&rsquo;s work.</p>
       <a class="button button-primary" href="{{ url_for('matters.create') }}">Create your first matter</a>

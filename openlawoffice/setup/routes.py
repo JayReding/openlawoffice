@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from ..bootstrap import database_label, ensure_schema, is_initialized, mark_initialized
 from ..extensions import db
 from ..models import (
-    PROFESSIONAL_ROLE_DEFAULT,
+    ADMIN_PROFESSIONAL_ROLE_DEFAULT,
     ROLE_ADMIN,
     Firm,
     User,
@@ -74,7 +74,7 @@ def index():
                 email=form.email.data,
                 full_name=form.full_name.data.strip(),
                 role=ROLE_ADMIN,
-                professional_role=PROFESSIONAL_ROLE_DEFAULT,
+                professional_role=ADMIN_PROFESSIONAL_ROLE_DEFAULT,
                 active=True,
             )
             user.set_password(form.password.data)

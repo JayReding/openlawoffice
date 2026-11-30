@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% from "_forms.html" import field %}
 
-{% block title %}Import contacts &middot; {{ firm.name if firm else app_name }}{% endblock %}
+{% block title %}Import Contacts &middot; {{ firm.name if firm else app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-head">
   <div>
     <p class="eyebrow">Contacts</p>
-    <h1>Import contacts</h1>
+    <h1>Import Contacts</h1>
     <p class="lede">
       Upload a contact or calendar export from Outlook, Apple, or Google. Files
       are parsed in memory and never stored on disk.
@@ -38,7 +38,7 @@
 
 <section class="panel">
   <div class="panel-head">
-    <h2>Choose a file</h2>
+    <h2>Choose a File</h2>
     <span class="chip chip-muted">Up to 4 MB</span>
   </div>
   <form method="post" enctype="multipart/form-data" class="settings-form" novalidate>

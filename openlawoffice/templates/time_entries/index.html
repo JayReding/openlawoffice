@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Time Entries &middot; {{ firm.name if firm else app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Time</p>
+    <h1>Time Entries</h1>
+    <p class="lede">
+      {% if current_user.is_admin %}
+        Recorded time across the firm.
+      {% else %}
+        Your recorded time.
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-head-meta">
+    <a class="button button-primary" href="{{ url_for('time.create') }}">New Time Entry</a>
+  </div>
+</div>
+
+<div class="time-summary">
+  <article class="stat-card">
+    <p class="stat-label">Working Hours</p>
+    <p class="stat-value time-total">{{ working_total|hours }}</p>
+  </article>
+  <article class="stat-card">
+    <p class="stat-label">Billing Hours</p>
+    <p class="stat-value time-total">{{ billing_total|hours }}</p>
+  </article>
+</div>
+
+{% if entries %}
+  <section class="panel matter-list-panel">
+    <div class="table-wrap">
+      <table class="data-table time-table">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Matter</th>
+            <th scope="col">Timekeeper</th>
+            <th scope="col">Working</th>
+            <th scope="col">Billing</th>
+            <th scope="col">Rate</th>
+            <th scope="col" class="table-actions-heading">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+            <tr>
+              <td class="table-date">{{ entry.entry_date.strftime("%b %d, %Y") }}</td>
+              <td>
+                <a class="matter-link" href="{{ url_for('matters.detail', matter_id=entry.matter.id) }}">
+                  {{ entry.matter.number_display }}
+                </a>
+                <span class="matter-snippet">{{ entry.matter.title }}</span>
+              </td>
+              <td>{{ entry.timekeeper_name }}</td>
+              <td class="hours-value">{{ entry.working_hours|hours }}</td>
+              <td class="hours-value">{{ entry.billing_hours|hours }}</td>
+              <td class="table-date">{{ entry.billing_rate|rate }}</td>
+              <td class="table-actions">
+                <div class="action-group">
+                  <a class="button button-secondary button-small"
+                     href="{{ url_for('time.edit', entry_id=entry.id) }}">Edit</a>
+                  <a class="button button-danger button-small"
+                     href="{{ url_for('time.delete', entry_id=entry.id) }}">Delete</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if pagination.pages > 1 %}
+    <nav class="pagination" aria-label="Time entry pages">
+      {% if pagination.has_prev %}
+        <a href="{{ url_for('time.index', page=pagination.prev_num) }}">Previous</a>
+      {% endif %}
+      <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+      {% if pagination.has_next %}
+        <a href="{{ url_for('time.index', page=pagination.next_num) }}">Next</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <section class="panel empty-state">
+    <span class="empty-state-mark" aria-hidden="true">T</span>
+    <h2>No Time Entries Yet</h2>
+    {% if not has_matters %}
+      <p>A matter must exist before time can be recorded.</p>
+      {% if current_user.is_admin %}
+        <div class="empty-state-actions">
+          <a class="button button-secondary" href="{{ url_for('clients.create') }}">Create a Client</a>
+          <a class="button button-primary" href="{{ url_for('matters.create') }}">Create a Matter</a>
+        </div>
+      {% else %}
+        <p>Ask an administrator to create a matter.</p>
+      {% endif %}
+    {% else %}
+      <p>Record the first time entry to begin tracking the firm&rsquo;s work.</p>
+      <a class="button button-primary" href="{{ url_for('time.create') }}">Create a Time Entry</a>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

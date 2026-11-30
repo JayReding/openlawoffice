@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Clients &middot; {{ firm.name if firm else app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Clients</p>
+    <h1>Clients</h1>
+    <p class="lede">
+      The people and organizations the firm represents.
+    </p>
+  </div>
+  {% if current_user.is_admin %}
+    <div class="page-head-meta">
+      <a class="button button-primary" href="{{ url_for('clients.create') }}">New client</a>
+    </div>
+  {% endif %}
+</div>
+
+<form method="get" class="contact-search" role="search">
+  <label class="visually-hidden" for="client-search-input">Search clients</label>
+  <input class="input" id="client-search-input" type="search" name="q"
+         value="{{ query }}" placeholder="Search by client ID, name, email, or phone">
+  <button type="submit" class="button button-secondary">Search</button>
+  {% if query %}
+    <a class="button button-secondary" href="{{ url_for('clients.index') }}">Clear</a>
+  {% endif %}
+</form>
+
+{% if clients %}
+  <section class="panel matter-list-panel">
+    <div class="table-wrap">
+      <table class="data-table clients-table">
+        <thead>
+          <tr>
+            <th scope="col">Client ID</th>
+            <th scope="col">Client</th>
+            <th scope="col">Type</th>
+            <th scope="col">Contact</th>
+            <th scope="col">Matters</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for client in clients %}
+            <tr>
+              <td><span class="client-number">{{ client.number_display }}</span></td>
+              <td>
+                <a class="matter-link" href="{{ url_for('clients.detail', client_id=client.id) }}">
+                  {{ client.name }}
+                </a>
+              </td>
+              <td><span class="chip chip-muted">{{ client.client_type }}</span></td>
+              <td>
+                <span class="user-cell">
+                  {% if client.email %}
+                    <a href="mailto:{{ client.email }}">{{ client.email }}</a>
+                  {% endif %}
+                  {% if client.phone %}
+                    <span class="user-meta">{{ client.phone }}</span>
+                  {% endif %}
+                  {% if not client.email and not client.phone %}—{% endif %}
+                </span>
+              </td>
+              <td>{{ matter_counts.get(client.id, 0) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if pagination.pages > 1 %}
+    <nav class="pagination" aria-label="Client pages">
+      {% if pagination.has_prev %}
+        <a href="{{ url_for('clients.index', q=query, page=pagination.prev_num) }}">Previous</a>
+      {% endif %}
+      <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+      {% if pagination.has_next %}
+        <a href="{{ url_for('clients.index', q=query, page=pagination.next_num) }}">Next</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <section class="panel empty-state">
+    <span class="empty-state-mark" aria-hidden="true">C</span>
+    {% if query %}
+      <h2>No Matching Clients</h2>
+      <p>Try a different client ID, name, email address, or phone number.</p>
+      <a class="button button-secondary" href="{{ url_for('clients.index') }}">Clear search</a>
+    {% else %}
+      <h2>No Clients Yet</h2>
+      {% if current_user.is_admin %}
+        <p>Create the first client before opening a matter.</p>
+        <a class="button button-primary" href="{{ url_for('clients.create') }}">Create a client</a>
+      {% else %}
+        <p>No clients have been added yet. An administrator can create clients.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

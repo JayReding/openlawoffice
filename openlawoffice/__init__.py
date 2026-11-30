@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import secrets
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -61,18 +62,22 @@ def _load_or_create_secret_key(app: Flask) -> str:
 
 def _register_blueprints(app: Flask) -> None:
     from .auth import bp as auth_bp
+    from .clients import bp as clients_bp
     from .contacts import bp as contacts_bp
     from .main import bp as main_bp
     from .matters import bp as matters_bp
     from .settings import bp as settings_bp
     from .setup import bp as setup_bp
+    from .time_entries import bp as time_bp
     from .users import bp as users_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(setup_bp)
     app.register_blueprint(main_bp)
+    app.register_blueprint(clients_bp)
     app.register_blueprint(matters_bp)
     app.register_blueprint(contacts_bp)
+    app.register_blueprint(time_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(users_bp)
 
@@ -124,7 +129,7 @@ def _register_error_handlers(app: Flask) -> None:
     def not_found(_error):
         return render_error(
             404,
-            "Page not found",
+            "Page Not Found",
             "The page you requested does not exist or has moved.",
         )
 
@@ -132,21 +137,21 @@ def _register_error_handlers(app: Flask) -> None:
     def forbidden(_error):
         return render_error(
             403,
-            "Access denied",
+            "Access Denied",
             "You do not have permission to view this page.",
         )
 
     @app.errorhandler(413)
     def request_too_large(_error):
         return render_error(
-            413, "Request too large", "The submitted request exceeded the size limit."
+            413, "Request Too Large", "The submitted request exceeded the size limit."
         )
 
     @app.errorhandler(CSRFError)
     def csrf_error(error):
         return render_error(
             400,
-            "Session expired",
+            "Session Expired",
             "Your form session expired or the security token was invalid. "
             "Go back, reload the page, and try again.",
         )
@@ -157,7 +162,7 @@ def _register_error_handlers(app: Flask) -> None:
         app.logger.exception("Unhandled application error")
         return render_error(
             500,
-            "Something went wrong",
+            "Something Went Wrong",
             "An unexpected error occurred. The incident has been logged.",
         )
 
@@ -183,6 +188,16 @@ def _register_template_helpers(app: Flask) -> None:
         if value.tzinfo is None:
             return value.strftime(fmt)
         return value.astimezone(display_timezone).strftime(fmt).replace(" 0", " ")
+
+    @app.template_filter("rate")
+    def format_rate(value) -> str:
+        if value is None:
+            return "—"
+        return f"${Decimal(str(value)):,.2f}/hr"
+
+    @app.template_filter("hours")
+    def format_hours(value) -> str:
+        return f"{Decimal(str(value or 0)):.1f}"
 
     @app.context_processor
     def inject_globals():
@@ -241,12 +256,12 @@ def create_app(test_config: dict | None = None) -> Flask:
     # first-run setup screen. Existing tables and columns are untouched.
     from .bootstrap import ensure_schema
     from .matter_seed import seed_default_matter_types
-    from .schema_upgrades import upgrade_user_schema
+    from .schema_upgrades import upgrade_schema
 
     with app.app_context():
         try:
             ensure_schema()
-            upgrade_user_schema()
+            upgrade_schema()
             seed_default_matter_types()
         except SQLAlchemyError:
             db.session.rollback()
