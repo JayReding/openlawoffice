@@ -14,6 +14,7 @@ from openlawoffice.models import (
     ROLE_ADMIN,
     ROLE_MEMBER,
     AuditEvent,
+    Client,
     Matter,
     MatterType,
     User,
@@ -62,10 +63,14 @@ def submit_matter(
     title: str = "Smith v. Jones",
     jurisdiction: str = "IL",
     description: str | None = "Representation in a contract dispute.",
+    client_id: int | None = None,
     follow_redirects: bool = True,
 ):
+    if client_id is None:
+        client_id = ensure_test_client(client)
     data = {
         "title": title,
+        "client_id": str(client_id),
         "matter_type_id": str(type_id),
         "jurisdiction": jurisdiction,
     }
@@ -76,6 +81,22 @@ def submit_matter(
         data=data,
         follow_redirects=follow_redirects,
     )
+
+
+def ensure_test_client(client, *, number: int = 1, name: str = "Test Client") -> int:
+    app = client.application
+    with app.app_context():
+        existing = db.session.scalar(select(Client).order_by(Client.client_number))
+        if existing is not None:
+            return existing.id
+        record = Client(
+            client_number=number,
+            name=name,
+            client_type="Individual",
+        )
+        db.session.add(record)
+        db.session.commit()
+        return record.id
 
 
 def test_default_matter_types_are_seeded_idempotently(app):
@@ -105,7 +126,7 @@ def test_admin_can_view_matter_type_settings(client):
     create_admin(client)
     response = client.get("/settings/matter-types")
     assert response.status_code == 200
-    assert b"Add a custom type" in response.data
+    assert b"Add a Custom Type" in response.data
     assert b"Family Law" in response.data
     assert b"Built-in" in response.data
 
@@ -286,6 +307,7 @@ def test_create_matter_with_default_type_and_dashboard_update(app, client):
     assert b"Smith v. Jones" in response.data
     assert b"Family Law" in response.data
     assert b"Illinois" in response.data
+    assert b"000001.000001" in response.data
     assert b"Representation in a contract dispute." in response.data
 
     with app.app_context():
@@ -407,7 +429,7 @@ def test_member_can_view_matters_but_cannot_create_them(app, client):
     listing = client.get("/matters")
     assert listing.status_code == 200
     assert b"Visa Petition" in listing.data
-    assert b"New matter" not in listing.data
+    assert b"New Matter" not in listing.data
 
     detail = client.get(f"/matters/{matter_id}")
     assert detail.status_code == 200
@@ -434,14 +456,15 @@ def test_member_empty_matter_list_has_no_create_action(app, client):
 
     response = client.get("/matters")
     assert response.status_code == 200
-    assert b"No matters yet" in response.data
+    assert b"No Matters Yet" in response.data
     assert b"An administrator can create the first matter" in response.data
-    assert b"New matter" not in response.data
+    assert b"New Matter" not in response.data
     assert b"Create your first matter" not in response.data
 
     dashboard = client.get("/dashboard")
     assert b"Create your first matter" not in dashboard.data
-    assert b"Add your first matter" not in dashboard.data
+    assert b"Add Your First Matter" not in dashboard.data
+    assert b"Create Your First Client" not in dashboard.data
 
 
 def test_matter_detail_returns_404_for_unknown_matter(client):
@@ -461,3 +484,162 @@ def test_custom_type_appears_in_matter_form(app, client):
     response = client.get("/matters/new")
     assert response.status_code == 200
     assert b"Aviation Law" in response.data
+
+
+def _add_client(app, number: int, name: str) -> int:
+    with app.app_context():
+        client_record = Client(
+            client_number=number,
+            name=name,
+            client_type="Individual",
+        )
+        db.session.add(client_record)
+        db.session.commit()
+        return client_record.id
+
+
+def test_matter_numbers_are_sequential_per_client(app, client):
+    create_admin(client)
+    type_id = matter_type_id(app, "Civil")
+    first_client_id = _add_client(app, 1, "First Client")
+    second_client_id = _add_client(app, 2, "Second Client")
+
+    submit_matter(
+        client,
+        type_id,
+        title="First Client Matter One",
+        client_id=first_client_id,
+    )
+    submit_matter(
+        client,
+        type_id,
+        title="First Client Matter Two",
+        client_id=first_client_id,
+    )
+    submit_matter(
+        client,
+        type_id,
+        title="Second Client Matter One",
+        client_id=second_client_id,
+    )
+
+    with app.app_context():
+        matters = db.session.scalars(
+            select(Matter).order_by(Matter.client_id, Matter.matter_number)
+        ).all()
+        assert [matter.number_display for matter in matters] == [
+            "000001.000001",
+            "000001.000002",
+            "000002.000001",
+        ]
+        first_matter_id = matters[0].id
+
+    detail = client.get(f"/matters/{first_matter_id}")
+    assert b"000001.000001" in detail.data
+    assert b"First Client" in detail.data
+
+    listing = client.get("/matters")
+    assert b"000001.000001" in listing.data
+    assert b"000001.000002" in listing.data
+    assert b"000002.000001" in listing.data
+
+    client_detail = client.get(f"/clients/{first_client_id}")
+    assert client_detail.status_code == 200
+    assert b"000001.000001" in client_detail.data
+    assert b"000001.000002" in client_detail.data
+    assert b"000002.000001" not in client_detail.data
+
+
+def test_client_is_required_when_creating_matter(app, client):
+    create_admin(client)
+    type_id = matter_type_id(app, "Civil")
+
+    response = client.post(
+        "/matters/new",
+        data={
+            "title": "No Client Matter",
+            "matter_type_id": str(type_id),
+            "jurisdiction": "IL",
+        },
+    )
+    assert response.status_code == 200
+    assert b"Choose a client" in response.data
+
+    with app.app_context():
+        assert db.session.scalar(select(Matter.id)) is None
+
+
+def test_matter_form_warns_when_no_clients_exist(client):
+    create_admin(client)
+    response = client.get("/matters/new")
+    assert response.status_code == 200
+    assert b"No clients are available" in response.data
+    assert b"Create a client" in response.data
+
+
+def test_matter_client_cannot_be_changed_after_creation(app, client):
+    create_admin(client)
+    type_id = matter_type_id(app, "Civil")
+    first_client_id = _add_client(app, 1, "First Client")
+    second_client_id = _add_client(app, 2, "Second Client")
+    submit_matter(client, type_id, client_id=first_client_id)
+
+    with app.app_context():
+        matter = db.session.scalar(select(Matter))
+        matter_id = matter.id
+        original_number = matter.matter_number
+
+    response = client.post(
+        f"/matters/{matter_id}/edit",
+        data={
+            "title": "Smith v. Jones",
+            "client_id": str(second_client_id),
+            "matter_type_id": str(type_id),
+            "jurisdiction": "IL",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+
+    with app.app_context():
+        matter = db.session.get(Matter, matter_id)
+        assert matter.client_id == first_client_id
+        assert matter.matter_number == original_number
+
+
+def test_legacy_matter_can_be_assigned_to_client(app, client):
+    create_admin(client)
+    type_id = matter_type_id(app, "Civil")
+    client_record_id = _add_client(app, 1, "Legacy Client")
+
+    with app.app_context():
+        matter = Matter(
+            title="Legacy Matter",
+            matter_type_id=type_id,
+            jurisdiction="IL",
+        )
+        db.session.add(matter)
+        db.session.commit()
+        matter_id = matter.id
+
+    edit_page = client.get(f"/matters/{matter_id}/edit")
+    assert edit_page.status_code == 200
+    assert b"Select a client" in edit_page.data
+
+    response = client.post(
+        f"/matters/{matter_id}/edit",
+        data={
+            "title": "Legacy Matter",
+            "client_id": str(client_record_id),
+            "matter_type_id": str(type_id),
+            "jurisdiction": "IL",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"000001.000001" in response.data
+
+    with app.app_context():
+        matter = db.session.get(Matter, matter_id)
+        assert matter.client_id == client_record_id
+        assert matter.matter_number == 1

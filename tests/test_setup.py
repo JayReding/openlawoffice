@@ -32,7 +32,7 @@ def test_uninitialized_app_redirects_to_setup(client):
 def test_setup_screen_is_available(client):
     response = client.get("/setup")
     assert response.status_code == 200
-    assert b"Set up your account" in response.data
+    assert b"Set Up Your Account" in response.data
     assert b"Create administrator" in response.data
     assert b"disabled" not in response.data
 
@@ -48,7 +48,7 @@ def test_health_check_reports_uninitialized_without_redirect(client):
 def test_setup_creates_admin_and_signs_in(app, client):
     response = create_admin(client, follow_redirects=True)
     assert response.status_code == 200
-    assert b"Good to see you" in response.data
+    assert b"Good to See You" in response.data
     assert b"Administrator" in response.data
 
     with app.app_context():
@@ -57,7 +57,7 @@ def test_setup_creates_admin_and_signs_in(app, client):
         assert user.username == ADMIN_USERNAME
         assert user.email == ADMIN_EMAIL
         assert user.full_name == ADMIN_NAME
-        assert user.professional_role == "Associate"
+        assert user.professional_role == "Partner"
         assert user.role == "admin"
         assert user.active is True
         assert user.last_login_at is not None

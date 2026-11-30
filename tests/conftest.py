@@ -33,8 +33,8 @@ def make_app(tmp_path, **overrides):
 @pytest.fixture()
 def app(tmp_path):
     application = make_app(tmp_path)
+    yield application
     with application.app_context():
-        yield application
         db.session.remove()
         db.drop_all()
 

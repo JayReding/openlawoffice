@@ -6,6 +6,29 @@ in the United States by ensuring that basic practice management tools are
 available to all under a permissive open source license.
 
 
+## Current Features
+
+Open Law Office currently features basic administrative functions for law office management:
+* Multiple users and roles (associate, partner, attorney, staff).
+* Basic client and matter management.
+* Basic time entry functions (create time entries, live timers).
+
+## Upcoming Features
+Open Law Office will eventually include the ability to create and track bills and payments.
+
+## What Open Law Office Does Not Do
+Open Law Office is intended to be a basic software packages for small law offices, legal clinics,
+pro bono attorneys, and to provide a basic set of tools. Open Law Office does not currently
+handle tasks like document management or integrate directly with payment systems. These features
+may come in future versions, but the intent of Open Law Office is to provide a set of consistent
+and basic tools for free.
+
+Open Law Office is also not (currently) a hosted solution, meaning that it should be installed
+locally in an office on a local server. At this point Open Law Office should be considered in 
+early alpha stages, and while security is part of its design philosophy it should not be
+made available over the open internet. Accessing Open Law Office through a VPN will likely
+be the recommended solution.
+
 ## Requirements
 
 - Python 3.11 or newer

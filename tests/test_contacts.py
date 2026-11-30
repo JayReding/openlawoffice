@@ -123,6 +123,7 @@ def test_create_contact_and_view_detail(app, client):
     assert response.status_code == 200
     assert b"Jane Contact" in response.data
     assert b"Acme Law" in response.data
+    assert b"NoneAcme" not in response.data
     assert b"jane@example.com" in response.data
 
     with app.app_context():
@@ -273,7 +274,7 @@ def test_delete_contact_requires_confirmation(app, client):
         follow_redirects=True,
     )
     assert response.status_code == 200
-    assert b"No contacts yet" in response.data
+    assert b"No Contacts Yet" in response.data
 
     with app.app_context():
         assert db.session.get(Contact, contact_id) is None

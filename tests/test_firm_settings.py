@@ -125,7 +125,7 @@ def test_settings_page_prefills_admin_name(client):
 
     response = client.get("/settings/firm")
     assert response.status_code == 200
-    assert b"Firm settings" in response.data
+    assert b"Firm Settings" in response.data
     assert ADMIN_NAME.encode() in response.data
     assert b"Remove the current logo" not in response.data
 

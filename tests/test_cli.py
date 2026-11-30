@@ -33,7 +33,7 @@ def test_create_admin_prompts_in_logical_order(app):
         assert user.username == "grace"
         assert user.email == "grace@example.com"
         assert user.full_name == "Grace Partner"
-        assert user.professional_role == "Associate"
+        assert user.professional_role == "Partner"
         assert user.role == "admin"
         assert user.check_password("Quiet-Harbor-Lantern-84")
 

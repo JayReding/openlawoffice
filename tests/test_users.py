@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 from sqlalchemy import inspect, select
 from werkzeug.security import generate_password_hash
@@ -17,6 +18,7 @@ from openlawoffice.models import (
     MatterType,
     User,
 )
+from openlawoffice.schema_upgrades import upgrade_user_schema
 
 from .conftest import ADMIN_NAME, ADMIN_USERNAME, create_admin, make_app
 
@@ -115,6 +117,7 @@ def test_create_user_with_required_fields_only(app, client):
         assert user.professional_role == "Associate"
         assert user.role == ROLE_MEMBER
         assert user.active is True
+        assert user.default_billing_rate is None
         assert user.check_password(USER_PASSWORD)
 
         event = db.session.scalar(
@@ -135,6 +138,7 @@ def test_create_user_normalizes_fields(app, client):
         office=" Springfield ",
         professional_role="Partner",
         department=" Litigation ",
+        default_billing_rate="$1,250.50",
     )
     assert response.status_code == 200
 
@@ -146,6 +150,82 @@ def test_create_user_normalizes_fields(app, client):
         assert user.office == "Springfield"
         assert user.professional_role == "Partner"
         assert user.department == "Litigation"
+        assert user.default_billing_rate == Decimal("1250.50")
+
+    listing = client.get("/settings/users")
+    assert b"$1,250.50/hr" in listing.data
+
+
+def test_user_billing_rate_is_optional_and_editable(app, client):
+    create_admin(client)
+    create_user_through_form(client, default_billing_rate="250")
+
+    with app.app_context():
+        user = db.session.scalar(select(User).where(User.username == "jdoe"))
+        user_id = user.id
+        assert user.default_billing_rate == Decimal("250.00")
+
+    response = client.post(
+        f"/settings/users/{user_id}/edit",
+        data={
+            "username": "jdoe",
+            "full_name": "Jordan Doe",
+            "email": "jdoe@example.com",
+            "default_billing_rate": "0",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+
+    with app.app_context():
+        assert db.session.get(User, user_id).default_billing_rate == Decimal("0.00")
+
+    edit_page = client.get(f"/settings/users/{user_id}/edit")
+    assert b'value="0.00"' in edit_page.data
+
+    response = client.post(
+        f"/settings/users/{user_id}/edit",
+        data={
+            "username": "jdoe",
+            "full_name": "Jordan Doe",
+            "email": "jdoe@example.com",
+            "default_billing_rate": "",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+
+    with app.app_context():
+        assert db.session.get(User, user_id).default_billing_rate is None
+
+
+def test_invalid_user_billing_rate_is_rejected(app, client):
+    create_admin(client)
+
+    for index, (value, message) in enumerate(
+        (
+            ("not-a-rate", b"valid dollar amount"),
+            ("-10", b"cannot be negative"),
+            ("1.234", b"two decimal places"),
+        )
+    ):
+        response = create_user_through_form(
+            client,
+            username=f"rate{index}",
+            email=f"rate{index}@example.com",
+            default_billing_rate=value,
+            follow_redirects=False,
+        )
+        assert response.status_code == 200
+        assert message in response.data
+
+    with app.app_context():
+        assert (
+            db.session.scalar(
+                select(User).where(User.username.in_(["rate0", "rate1", "rate2"]))
+            )
+            is None
+        )
 
 
 def test_create_user_validation(app, client):
@@ -282,7 +362,7 @@ def test_reset_password_clears_lockout_and_allows_login(app, client):
         data={"identifier": "member", "password": "New-Orchard-Signal-73"},
         follow_redirects=True,
     )
-    assert b"Good to see you" in login.data
+    assert b"Good to See You" in login.data
 
 
 def test_delete_warning_and_delete_user(app, client):
@@ -354,6 +434,18 @@ def test_admin_cannot_delete_own_account(app, client):
         assert db.session.get(User, admin_id) is not None
 
 
+def test_admin_role_default_migration_is_one_time(app, client):
+    create_admin(client)
+    with app.app_context():
+        admin = db.session.scalar(select(User).where(User.role == "admin"))
+        admin.professional_role = "Associate"
+        db.session.commit()
+
+        upgrade_user_schema()
+        db.session.refresh(admin)
+        assert admin.professional_role == "Associate"
+
+
 def test_legacy_database_gets_profile_columns_and_usernames(tmp_path):
     database_path = tmp_path / "test.db"
     connection = sqlite3.connect(database_path)
@@ -410,11 +502,14 @@ def test_legacy_database_gets_profile_columns_and_usernames(tmp_path):
             "office",
             "professional_role",
             "department",
+            "default_billing_rate",
         }.issubset(columns)
 
         users = db.session.scalars(select(User)).all()
         assert {user.username for user in users} == {"legacy", "legacy-2"}
-        assert all(user.professional_role == "Associate" for user in users)
+        by_role = {user.role: user for user in users}
+        assert by_role["admin"].professional_role == "Partner"
+        assert by_role["member"].professional_role == "Associate"
 
         indexes = inspect(db.engine).get_indexes("users")
         assert any(
@@ -429,4 +524,4 @@ def test_legacy_database_gets_profile_columns_and_usernames(tmp_path):
         follow_redirects=True,
     )
     assert response.status_code == 200
-    assert b"Good to see you" in response.data
+    assert b"Good to See You" in response.data

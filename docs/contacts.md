@@ -10,11 +10,11 @@ Included:
 - Contact list, search, and pagination.
 - Manual contact creation, detail, editing, and deletion.
 - File-based imports from vCard, CSV, and calendar exports.
-- Audit events for contact changes and imports.
+- Linking contacts to matters with a per-matter classification.
+- Audit events for contact changes, imports, and matter links.
 
 Not included yet:
 
-- Linking contacts to matters.
 - Multiple email addresses or phone numbers per contact.
 - Contact categories, tags, or custom fields.
 - Live synchronization with external providers.
@@ -45,7 +45,24 @@ creating user and timestamps.
 
 All signed-in users can view, create, edit, import, and delete contacts.
 
+Only administrators can link contacts to matters or remove those links.
 Deletion uses a warning screen before the record is permanently removed.
+
+## Matter links
+
+A contact may be linked to multiple matters. Each link carries one
+classification for that matter:
+
+- Client Contact
+- Co-Counsel
+- Opposing Counsel
+- Opposing Local Counsel
+- Other Contact
+
+The contact detail page lists linked matters and their classifications. The
+matter detail page lists linked contacts and their classifications. Administrators
+can add or remove links from either page. The same contact may have more than one
+classification on the same matter, but not the same classification twice.
 
 ## Imports
 
@@ -109,6 +126,8 @@ import is recorded as `contact.imported`.
 | `/contacts/<id>/edit` | Signed in | Edit a contact |
 | `/contacts/<id>/delete` | Signed in | Warning page and permanent deletion |
 | `/contacts/import` | Signed in | Upload a contact or calendar export |
+| `/contacts/<id>/matters` | Administrator | Link the contact to a matter |
+| `/contacts/<id>/matters/<link_id>/delete` | Administrator | Remove a matter link |
 
 ## Audit events
 
@@ -116,6 +135,8 @@ import is recorded as `contact.imported`.
 - `contact.updated`
 - `contact.deleted`
 - `contact.imported`
+- `matter.contact_linked`
+- `matter.contact_unlinked`
 
 Import details include source, created count, duplicate count, and invalid
 count. Contact details are not copied into the audit log.
@@ -131,3 +152,6 @@ count. Contact details are not copied into the audit log.
 - vCard, Google CSV, Outlook CSV, and calendar attendee imports.
 - Duplicate skipping and invalid-file handling.
 - Source tracking and audit events.
+
+`tests/test_matter_contacts.py` covers contact links from both the contact and
+matter sides, classifications, removal, cascades, and permissions.

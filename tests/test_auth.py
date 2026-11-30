@@ -24,7 +24,7 @@ def test_login_success_and_logout(app, client):
         follow_redirects=True,
     )
     assert response.status_code == 200
-    assert b"Good to see you" in response.data
+    assert b"Good to See You" in response.data
     assert b"Signed in as" in response.data
 
     with app.app_context():
@@ -49,7 +49,7 @@ def test_email_is_case_insensitive(app, client):
         data={"identifier": "ADMIN@EXAMPLE.COM", "password": ADMIN_PASSWORD},
         follow_redirects=True,
     )
-    assert b"Good to see you" in response.data
+    assert b"Good to See You" in response.data
 
 
 def test_username_login(app, client):
@@ -61,7 +61,7 @@ def test_username_login(app, client):
         data={"identifier": "ADA", "password": ADMIN_PASSWORD},
         follow_redirects=True,
     )
-    assert b"Good to see you" in response.data
+    assert b"Good to See You" in response.data
 
 
 def test_wrong_password_is_rejected(app, client):
@@ -75,7 +75,7 @@ def test_wrong_password_is_rejected(app, client):
     )
     assert response.status_code == 200
     assert b"Invalid username/email or password" in response.data
-    assert b"Good to see you" not in response.data
+    assert b"Good to See You" not in response.data
 
     with app.app_context():
         user = db.session.scalar(select(User))

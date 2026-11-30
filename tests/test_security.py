@@ -28,29 +28,31 @@ def test_safe_redirect_rules():
 
 
 def test_password_policy(app):
-    assert password_policy_errors("short") == [
-        "Use at least 12 characters.",
-    ]
-    assert any(
-        "too common" in error for error in password_policy_errors("passwordpassword")
-    )
-    assert any(
-        "email address" in error
-        for error in password_policy_errors(
-            "admin-is-my-password", email="admin@example.com"
+    with app.app_context():
+        assert password_policy_errors("short") == [
+            "Use at least 12 characters.",
+        ]
+        assert any(
+            "too common" in error
+            for error in password_policy_errors("passwordpassword")
         )
-    )
-    assert any(
-        "your name" in error
-        for error in password_policy_errors(
-            "adas-long-password", full_name="Ada Attorney"
+        assert any(
+            "email address" in error
+            for error in password_policy_errors(
+                "admin-is-my-password", email="admin@example.com"
+            )
         )
-    )
-    assert (
-        password_policy_errors(
-            "Willow-Meadow-Cobalt-42",
-            email="admin@example.com",
-            full_name="Ada Attorney",
+        assert any(
+            "your name" in error
+            for error in password_policy_errors(
+                "adas-long-password", full_name="Ada Attorney"
+            )
         )
-        == []
-    )
+        assert (
+            password_policy_errors(
+                "Willow-Meadow-Cobalt-42",
+                email="admin@example.com",
+                full_name="Ada Attorney",
+            )
+            == []
+        )

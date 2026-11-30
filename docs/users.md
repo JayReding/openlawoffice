@@ -13,11 +13,16 @@ project convention.
 | Email | Yes | Validated, lowercased, unique. |
 | Telephone | No | Normalized to a 10-digit U.S. format. |
 | Office | No | Up to 100 characters. |
-| Role | No | Associate, Partner, Of Counsel, Attorney, Paralegal, or Staff. Defaults to Associate. |
+| Role | No | Associate, Partner, Of Counsel, Attorney, Paralegal, or Staff. Defaults to Associate for regular users. Administrator accounts default to Partner. |
 | Department | No | Up to 100 characters. |
+| Default Billing Rate | No | USD/hour, two decimals. Blank means no default; zero is allowed. |
 
 A password is required when an administrator creates an account, but is not a
 profile field. Password changes use the reset-password workflow.
+
+The default billing rate prefills new time entries' billing rate. The user may
+override it on each entry; changing the default later does not change historical
+time entries.
 
 ## Access level versus professional role
 
@@ -41,10 +46,12 @@ Existing accounts can continue signing in with email.
 
 Administrators manage accounts at `/settings/users`.
 
-- **List:** username, full name, email, telephone, role, office, department, and
-  access level.
-- **Create:** set all profile fields and an initial password.
-- **Edit:** update profile details; usernames and emails remain unique.
+- **List:** username, full name, email, telephone, role, default billing rate,
+  office, department, and access level.
+- **Create:** set all profile fields, the optional default billing rate, and an
+  initial password.
+- **Edit:** update profile details and default billing rate; usernames and emails
+  remain unique.
 - **Reset password:** set a new password and clear failed-login counters and
   lockouts.
 - **Delete:** confirm through a warning screen before permanent deletion.
@@ -76,12 +83,15 @@ The existing startup schema process creates new tables with
 `db.create_all()`, which does not add columns to existing tables. This release
 adds an idempotent user-column upgrade before the application serves requests:
 
-1. Add missing `username`, `telephone`, `office`, `professional_role`, and
-   `department` columns.
+1. Add missing `username`, `telephone`, `office`, `professional_role`,
+   `department`, and `default_billing_rate` columns.
 2. Default existing `professional_role` values to Associate.
-3. Backfill usernames from the email local part, with numeric suffixes for
+3. Move existing administrator accounts from the old Associate default to
+   Partner once, marked by a system audit event so later intentional changes
+   are not reset.
+4. Backfill usernames from the email local part, with numeric suffixes for
    collisions.
-4. Add a unique username index.
+5. Add a unique username index.
 
 The upgrade runs in `openlawoffice/schema_upgrades.py`. It is additive and safe
 to rerun. As with the rest of the startup schema bootstrap, replace it with
@@ -90,7 +100,7 @@ Alembic/Flask-Migrate before introducing destructive or complex migrations.
 ## CLI
 
 `flask create-admin` now prompts for a username first, followed by full name,
-email, and password. The new administrator receives the Associate professional
+email, and password. The new administrator receives the Partner professional
 role by default.
 
 ## Tests
