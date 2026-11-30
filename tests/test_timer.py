@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -307,6 +308,36 @@ def test_timer_is_per_user(app, client):
     with app.app_context():
         timers = db.session.scalars(select(ActiveTimer)).all()
         assert {timer.user_id for timer in timers} == {admin_id, member_id}
+
+
+def test_first_timer_entry_completes_billable_time_checklist(app, client):
+    create_admin(client)
+    matter_id = add_matter(app)
+
+    dashboard = client.get("/dashboard")
+    assert re.search(
+        rb'data-checklist-item="track-billable-time"[^>]*data-complete="false"',
+        dashboard.data,
+        re.S,
+    )
+    assert b"Timer and manual entries are planned" not in dashboard.data
+
+    start_timer(client)
+    dashboard = client.get("/dashboard")
+    assert re.search(
+        rb'data-checklist-item="track-billable-time"[^>]*data-complete="false"',
+        dashboard.data,
+        re.S,
+    )
+
+    stop_timer(client, matter_id)
+    dashboard = client.get("/dashboard")
+    assert re.search(
+        rb'data-checklist-item="track-billable-time"[^>]*data-complete="true"',
+        dashboard.data,
+        re.S,
+    )
+    assert b"You have recorded billable time." in dashboard.data
 
 
 def test_timer_with_no_matters_shows_blocking_message(app, client):

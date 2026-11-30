@@ -127,9 +127,22 @@
         </span>
       </li>
       {% endif %}
-      <li>
-        <span class="check" aria-hidden="true"></span>
-        <span><strong>Track Billable Time</strong><small>Timer and manual entries are planned.</small></span>
+      <li class="{% if tracked_billable_time %}is-done{% endif %}"
+          data-checklist-item="track-billable-time"
+          data-complete="{{ 'true' if tracked_billable_time else 'false' }}">
+        <span class="check" aria-hidden="true">{% if tracked_billable_time %}&#10003;{% endif %}</span>
+        <span>
+          <strong>Track Billable Time</strong>
+          <small>
+            {% if tracked_billable_time %}
+              You have recorded billable time.
+              <a href="{{ url_for('time.index') }}">View time entries</a>
+            {% else %}
+              <a href="{{ url_for('time.create') }}">Record time manually</a>
+              or start the timer in the header.
+            {% endif %}
+          </small>
+        </span>
       </li>
       <li>
         <span class="check" aria-hidden="true"></span>

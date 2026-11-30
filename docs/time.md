@@ -43,6 +43,13 @@ set to the same value. The narrative is prefilled with placeholder text so the
 user can replace it on the edit screen before billing. See `docs/timer.md` for
 the start, matter-association, and stop workflow.
 
+## Getting Started checklist
+
+The dashboard's **Track Billable Time** item completes after the current user
+records their first time entry, whether through the fast timer or the manual
+time-entry form. The audit log is the source of truth, so deleting that entry
+later does not uncheck the item.
+
 ## Rate and timekeeper snapshots
 
 At creation:

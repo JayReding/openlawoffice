@@ -177,6 +177,11 @@ def test_create_time_entry_with_rate_snapshot_and_totals(app, client):
     )
     assert match is not None
     assert match.group(1).strip() == b"1.5"
+    assert re.search(
+        rb'data-checklist-item="track-billable-time"[^>]*data-complete="true"',
+        dashboard.data,
+        re.S,
+    )
 
 
 def test_time_entry_hour_validation(app, client):

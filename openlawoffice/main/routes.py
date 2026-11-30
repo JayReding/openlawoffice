@@ -25,7 +25,7 @@ from ..bootstrap import is_initialized
 from ..branding import stored_logo_path
 from ..extensions import db
 from ..firm_service import get_firm, has_saved_firm_settings
-from ..models import Client, Matter, TimeEntry
+from ..models import AuditEvent, Client, Matter, TimeEntry
 
 bp = Blueprint("main", __name__)
 
@@ -56,12 +56,27 @@ def dashboard():
     )
     time_this_week = Decimal(str(week_hours or 0))
 
+    # The audit log is the source of truth: once a user has recorded time,
+    # even a timer entry they later delete, the checklist item stays complete.
+    tracked_billable_time = (
+        db.session.scalar(
+            select(AuditEvent.id)
+            .where(
+                AuditEvent.action == "time_entry.created",
+                AuditEvent.actor_id == current_user.id,
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
     return render_template(
         "main/dashboard.html",
         firm_settings_reviewed=has_saved_firm_settings(),
         matter_count=matter_count,
         client_count=client_count,
         time_this_week=time_this_week,
+        tracked_billable_time=tracked_billable_time,
     )
 
 

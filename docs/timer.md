@@ -77,6 +77,13 @@ The normal time-entry rules still apply: the narrative is required, the billing
 rate is editable, dates cannot be in the future, hours use `0.1` increments, and
 entries cannot exceed `24.0` hours.
 
+## Dashboard checklist
+
+A user's first time entry, whether created by stopping the timer or through the
+manual time-entry form, completes the dashboard's **Track Billable Time** item.
+The audit log is the source of truth, so deleting the entry later leaves the
+item complete.
+
 ## Routes
 
 | Route | Access | Purpose |
