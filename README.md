@@ -12,9 +12,11 @@ Open Law Office currently features basic administrative functions for law office
 * Multiple users and roles (associate, partner, attorney, staff).
 * Basic client and matter management.
 * Basic time entry functions (create time entries, live timers).
+* Draft invoice generation from recorded time, with per-line customization.
 
 ## Upcoming Features
-Open Law Office will eventually include the ability to create and track bills and payments.
+Open Law Office will eventually include finalizing invoices, exporting bills
+as PDFs, and tracking bills and payments.
 
 ## What Open Law Office Does Not Do
 Open Law Office is intended to be a basic software packages for small law offices, legal clinics,

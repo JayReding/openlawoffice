@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Invoices &middot; {{ firm.name if firm else app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Billing</p>
+    <h1>Invoices</h1>
+    <p class="lede">
+      Draft invoices generated from recorded time. Final bills and PDF export
+      arrive in a future release.
+    </p>
+  </div>
+  <div class="page-head-meta">
+    <a class="button button-primary" href="{{ url_for('invoices.create') }}">New Invoice</a>
+  </div>
+</div>
+
+{% if rows %}
+  <section class="panel matter-list-panel">
+    <div class="table-wrap">
+      <table class="data-table invoices-table">
+        <thead>
+          <tr>
+            <th scope="col">Invoice</th>
+            <th scope="col">Client</th>
+            <th scope="col">Matter</th>
+            <th scope="col">Period</th>
+            <th scope="col">Status</th>
+            <th scope="col">Entries</th>
+            <th scope="col">Billable Hours</th>
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>
+                <a class="matter-link" href="{{ url_for('invoices.detail', invoice_id=row.invoice.id) }}">
+                  {{ row.invoice.invoice_number }}
+                </a>
+              </td>
+              <td>{{ row.invoice.client.name }}</td>
+              <td>
+                <a class="matter-link" href="{{ url_for('matters.detail', matter_id=row.invoice.matter_id) }}">
+                  {{ row.invoice.matter.number_display }}
+                </a>
+                <span class="matter-snippet">{{ row.invoice.matter.title }}</span>
+              </td>
+              <td class="table-date">
+                {{ row.invoice.period_start.strftime("%b %d, %Y") }} &ndash;
+                {{ row.invoice.period_end.strftime("%b %d, %Y") }}
+              </td>
+              <td><span class="chip chip-muted">{{ row.invoice.status|capitalize }}</span></td>
+              <td>{{ row.line_count }}</td>
+              <td class="hours-value">{{ row.hours|hours }}</td>
+              <td class="hours-value">{{ row.amount|money }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if pagination.pages > 1 %}
+    <nav class="pagination" aria-label="Invoice pages">
+      {% if pagination.has_prev %}
+        <a href="{{ url_for('invoices.index', page=pagination.prev_num) }}">Previous</a>
+      {% endif %}
+      <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+      {% if pagination.has_next %}
+        <a href="{{ url_for('invoices.index', page=pagination.next_num) }}">Next</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <section class="panel empty-state">
+    <span class="empty-state-mark" aria-hidden="true">B</span>
+    <h2>No Invoices Yet</h2>
+    <p>
+      Generate a draft invoice from the time recorded for a matter, then
+      customize each line before billing.
+    </p>
+    <a class="button button-primary" href="{{ url_for('invoices.create') }}">New Invoice</a>
+  </section>
+{% endif %}
+{% endblock %}

@@ -64,6 +64,7 @@ def _register_blueprints(app: Flask) -> None:
     from .auth import bp as auth_bp
     from .clients import bp as clients_bp
     from .contacts import bp as contacts_bp
+    from .invoices import bp as invoices_bp
     from .main import bp as main_bp
     from .matters import bp as matters_bp
     from .settings import bp as settings_bp
@@ -78,6 +79,7 @@ def _register_blueprints(app: Flask) -> None:
     app.register_blueprint(clients_bp)
     app.register_blueprint(matters_bp)
     app.register_blueprint(contacts_bp)
+    app.register_blueprint(invoices_bp)
     app.register_blueprint(time_bp)
     app.register_blueprint(timer_bp)
     app.register_blueprint(settings_bp)
@@ -196,6 +198,12 @@ def _register_template_helpers(app: Flask) -> None:
         if value is None:
             return "—"
         return f"${Decimal(str(value)):,.2f}/hr"
+
+    @app.template_filter("money")
+    def format_money(value) -> str:
+        if value is None:
+            return "—"
+        return f"${Decimal(str(value)):,.2f}"
 
     @app.template_filter("hours")
     def format_hours(value) -> str:

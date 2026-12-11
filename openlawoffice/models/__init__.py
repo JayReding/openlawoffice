@@ -8,6 +8,13 @@ from .audit import AuditEvent, record_event
 from .client import CLIENT_TYPES, Client
 from .contact import Contact
 from .firm import Firm
+from .invoice import (
+    INVOICE_STATUS_DRAFT,
+    INVOICE_STATUS_FINAL,
+    INVOICE_STATUSES,
+    Invoice,
+    InvoiceLine,
+)
 from .matter import (
     MATTER_CONTACT_CLASSIFICATIONS,
     Matter,
@@ -33,6 +40,11 @@ __all__ = [
     "Client",
     "Contact",
     "Firm",
+    "INVOICE_STATUS_DRAFT",
+    "INVOICE_STATUS_FINAL",
+    "INVOICE_STATUSES",
+    "Invoice",
+    "InvoiceLine",
     "MATTER_CONTACT_CLASSIFICATIONS",
     "Matter",
     "MatterContact",

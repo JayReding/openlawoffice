@@ -42,7 +42,8 @@
              href="{{ url_for('contacts.index') }}">Contacts</a>
           <a class="nav-link{% if request.endpoint and request.endpoint.startswith('time.') %} is-active{% endif %}"
              href="{{ url_for('time.index') }}">Time</a>
-          <span class="nav-link nav-link-muted" title="Planned for a future release">Billing</span>
+          <a class="nav-link{% if request.endpoint and request.endpoint.startswith('invoices.') %} is-active{% endif %}"
+             href="{{ url_for('invoices.index') }}">Invoices</a>
           {% if current_user.is_admin %}
             <a class="nav-link{% if request.endpoint == 'settings.firm' %} is-active{% endif %}"
                href="{{ url_for('settings.firm') }}">Firm Settings</a>
@@ -172,6 +173,7 @@
   </footer>
   {% if current_user.is_authenticated %}
     <script src="{{ url_for('static', filename='js/timer.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/invoices.js') }}" defer></script>
   {% endif %}
 </body>
 </html>

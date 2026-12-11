@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_forms.html" import field %}
+
+{% block title %}New Invoice &middot; {{ firm.name if firm else app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Billing</p>
+    <h1>New Invoice</h1>
+    <p class="lede">
+      Choose a client, matter, and date range. A draft invoice is generated
+      from every time entry recorded for that matter in the range, and each
+      line can be customized on the next screen.
+    </p>
+  </div>
+  <div class="page-head-meta">
+    <a class="button button-secondary" href="{{ url_for('invoices.index') }}">Back to Invoices</a>
+  </div>
+</div>
+
+{% if not form.has_clients or not form.has_matters %}
+  <div class="alert alert-error" role="alert">
+    Invoices require at least one client with a matter that has recorded time.
+    Create a client and matter first.
+  </div>
+{% endif %}
+
+<form method="post" class="settings-form" novalidate>
+  {{ form.hidden_tag() }}
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Invoice Details</h2>
+    </div>
+
+    <div class="form-grid">
+      <div>{{ field(form.client_id) }}</div>
+      <div class="field{% if form.matter_id.errors %} has-error{% endif %}">
+        {{ form.matter_id.label(class_="field-label") }}
+        <select class="input" id="matter_id" name="matter_id" data-matter-select>
+          <option value="0"{% if form.matter_id.data == 0 %} selected{% endif %}>
+            Select a matter
+          </option>
+          {% for matter in form.matters %}
+            <option value="{{ matter.id }}"
+                    data-client-id="{{ matter.client_id }}"
+                    {% if form.matter_id.data == matter.id %}selected{% endif %}>
+              {{ matter.number_display }} — {{ matter.title }} ({{ matter.client.name }})
+            </option>
+          {% endfor %}
+        </select>
+        {% for error in form.matter_id.errors %}
+          <p class="field-error">{{ error }}</p>
+        {% endfor %}
+      </div>
+      <div>
+        {{ field(form.period_start, hint="Start and end dates are inclusive.") }}
+      </div>
+      <div>{{ field(form.period_end) }}</div>
+    </div>
+
+    <p class="field-hint">
+      The matter list narrows to the selected client. Matters without a
+      client cannot be invoiced.
+    </p>
+  </section>
+
+  <div class="settings-actions">
+    <a class="button button-secondary" href="{{ url_for('invoices.index') }}">Cancel</a>
+    {% if form.has_clients and form.has_matters %}
+      {{ form.submit(class_="button button-primary") }}
+    {% else %}
+      {{ form.submit(class_="button button-primary", disabled=True) }}
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

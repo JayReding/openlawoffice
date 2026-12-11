@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}Invoice {{ invoice.invoice_number }} &middot; {{ firm.name if firm else app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Billing</p>
+    <h1>Invoice {{ invoice.invoice_number }}</h1>
+    <p class="lede">
+      {{ invoice.client.name }} &middot;
+      <a class="matter-link" href="{{ url_for('matters.detail', matter_id=invoice.matter_id) }}">
+        {{ invoice.matter.number_display }} &mdash; {{ invoice.matter.title }}
+      </a><br>
+      Period {{ invoice.period_start.strftime("%b %d, %Y") }} &ndash;
+      {{ invoice.period_end.strftime("%b %d, %Y") }}
+    </p>
+  </div>
+  <div class="page-head-meta">
+    <a class="button button-secondary" href="{{ url_for('invoices.index') }}">Back to Invoices</a>
+    {% if invoice.is_draft %}
+      <a class="button button-danger" href="{{ url_for('invoices.delete', invoice_id=invoice.id) }}">Delete Draft</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="stat-grid">
+  <article class="stat-card">
+    <p class="stat-label">Billable Hours</p>
+    <p class="stat-value">{{ invoice.total_hours|hours }}</p>
+    <p class="stat-note">{{ lines|length }} time {{ "entry" if lines|length == 1 else "entries" }}</p>
+  </article>
+  <article class="stat-card">
+    <p class="stat-label">Invoice Total</p>
+    <p class="stat-value">{{ invoice.total_amount|money }}</p>
+  </article>
+  <article class="stat-card">
+    <p class="stat-label">Status</p>
+    <p class="stat-value">{{ invoice.status|capitalize }}</p>
+    <p class="stat-note">Finalize and export as PDF arrive in a future release.</p>
+  </article>
+</div>
+
+{% if duplicated_lines %}
+  <div class="alert alert-warning" role="alert">
+    <strong>Already invoiced:</strong>
+    {{ duplicated_lines|length }} {{ "entry" if duplicated_lines|length == 1 else "entries" }}
+    on this invoice {{ "is" if duplicated_lines|length == 1 else "are" }} also included
+    on another invoice:
+    <ul class="invoice-duplicate-list">
+      {% for line in duplicated_lines %}
+        <li>
+          {{ line.entry_date.strftime("%b %d, %Y") }} &middot; {{ line.timekeeper_name }}
+          {% if line.time_entry_id in duplicate_map %}
+            (also on {{ duplicate_map[line.time_entry_id]|join(", ") }})
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    Mark duplicated lines non-billable or adjust their hours before finalizing.
+  </div>
+{% endif %}
+
+<form method="post" action="{{ url_for('invoices.save', invoice_id=invoice.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <section class="panel matter-list-panel">
+    <div class="panel-head">
+      <h2>Time Entries</h2>
+      <span class="chip chip-muted">{{ invoice.status|capitalize }}</span>
+    </div>
+
+    {% if lines %}
+      <div class="table-wrap">
+        <table class="data-table invoice-lines-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Timekeeper</th>
+              <th scope="col">Description</th>
+              <th scope="col">Working</th>
+              <th scope="col">Billing Hours</th>
+              <th scope="col">Rate</th>
+              <th scope="col">Billable</th>
+              <th scope="col">Charge</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in lines %}
+              {% set values = line_values[line.id] %}
+              {% set errors = line_errors.get(line.id, {}) %}
+              <tr class="{% if not values.is_billable %}is-inactive{% endif %}">
+                <td class="table-date">{{ line.entry_date.strftime("%b %d, %Y") }}</td>
+                <td>{{ line.timekeeper_name }}</td>
+                <td class="invoice-description-cell">
+                  <label class="visually-hidden" for="description_{{ line.id }}">
+                    Description for {{ line.entry_date.strftime("%b %d, %Y") }}, {{ line.timekeeper_name }}
+                  </label>
+                  <textarea class="input" id="description_{{ line.id }}"
+                            name="description_{{ line.id }}"
+                            rows="2" maxlength="2000">{{ values.description }}</textarea>
+                  {% if line.time_entry_id in duplicate_map %}
+                    <span class="chip chip-gold invoice-duplicate-note"
+                          title="Also included on another invoice">
+                      Also on {{ duplicate_map[line.time_entry_id]|join(", ") }}
+                    </span>
+                  {% endif %}
+                  {% if errors.description %}
+                    <p class="field-error">{{ errors.description }}</p>
+                  {% endif %}
+                </td>
+                <td class="hours-value">{{ line.working_hours|hours }}</td>
+                <td>
+                  <label class="visually-hidden" for="billing_hours_{{ line.id }}">
+                    Billing hours, {{ line.entry_date.strftime("%b %d, %Y") }}, {{ line.timekeeper_name }}
+                  </label>
+                  <input class="input" id="billing_hours_{{ line.id }}"
+                         type="text" name="billing_hours_{{ line.id }}"
+                         value="{{ values.billing_hours }}"
+                         inputmode="decimal" step="0.1" min="0.0" max="24.0"
+                         autocomplete="off">
+                  {% if errors.billing_hours %}
+                    <p class="field-error">{{ errors.billing_hours }}</p>
+                  {% endif %}
+                </td>
+                <td>
+                  <label class="visually-hidden" for="billing_rate_{{ line.id }}">
+                    Billing rate, {{ line.entry_date.strftime("%b %d, %Y") }}, {{ line.timekeeper_name }}
+                  </label>
+                  <input class="input" id="billing_rate_{{ line.id }}"
+                         type="text" name="billing_rate_{{ line.id }}"
+                         value="{{ values.billing_rate }}"
+                         inputmode="decimal" placeholder="250.00"
+                         autocomplete="off">
+                  {% if errors.billing_rate %}
+                    <p class="field-error">{{ errors.billing_rate }}</p>
+                  {% endif %}
+                </td>
+                <td>
+                  <label class="checkbox" for="is_billable_{{ line.id }}"
+                         title="Uncheck to charge $0.00 for this line without hiding the hours">
+                    <input type="checkbox" id="is_billable_{{ line.id }}"
+                           name="is_billable_{{ line.id }}"
+                           {% if values.is_billable %}checked{% endif %}>
+                    <span class="visually-hidden">Billable</span>
+                  </label>
+                </td>
+                <td class="invoice-charge">{{ line.amount|money }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="panel-hint panel-hint-foot">
+        Unchecking <strong>Billable</strong> keeps the hours visible but charges
+        $0.00 for that line. Changes here affect the invoice only &mdash; the
+        original time entries are never modified.
+      </p>
+    {% else %}
+      <p class="muted-note">
+        No time entries on this invoice yet. Use &ldquo;Pull in New
+        Entries&rdquo; below to add time recorded for this matter in the
+        period.
+      </p>
+    {% endif %}
+  </section>
+
+  <section class="panel invoice-notes-panel">
+    <div class="panel-head">
+      <h2>Notes &amp; Summary</h2>
+    </div>
+
+    <label class="visually-hidden" for="notes">Invoice notes</label>
+    <textarea class="input" id="notes" name="notes" rows="3" maxlength="2000"
+              placeholder="Optional notes that will appear on the final bill.">{{ notes_value }}</textarea>
+    {% if notes_error %}
+      <p class="field-error">{{ notes_error }}</p>
+    {% endif %}
+
+    {% if timekeeper_totals %}
+      <dl class="detail-list invoice-totals">
+        {% for row in timekeeper_totals %}
+          <div>
+            <dt>{{ row.name }}</dt>
+            <dd>{{ row.hours|hours }} hrs &middot; {{ row.amount|money }}</dd>
+          </div>
+        {% endfor %}
+        <div>
+          <dt>Total</dt>
+          <dd>{{ invoice.total_hours|hours }} hrs &middot; {{ invoice.total_amount|money }}</dd>
+        </div>
+      </dl>
+    {% endif %}
+  </section>
+
+  <div class="settings-actions">
+    <a class="button button-secondary" href="{{ url_for('invoices.index') }}">Back</a>
+    <button type="submit" class="button button-primary">Save Changes</button>
+  </div>
+</form>
+
+{% if invoice.is_draft and missing_entry_count %}
+  <form method="post"
+        action="{{ url_for('invoices.pull_entries', invoice_id=invoice.id) }}"
+        class="invoice-pull-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p class="panel-hint">
+      {{ missing_entry_count }} more time {{ "entry" if missing_entry_count == 1 else "entries" }}
+      recorded for this matter in the period are not on this invoice yet.
+    </p>
+    <button type="submit" class="button button-secondary">Pull in New Entries</button>
+  </form>
+{% endif %}
+{% endblock %}

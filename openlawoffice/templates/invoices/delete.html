@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Invoice &middot; {{ firm.name if firm else app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Billing</p>
+    <h1>Delete Draft Invoice</h1>
+    <p class="lede">
+      This action permanently removes the draft invoice and its lines. The
+      underlying time entries are not affected.
+    </p>
+  </div>
+  <div class="page-head-meta">
+    <a class="button button-secondary" href="{{ url_for('invoices.detail', invoice_id=invoice.id) }}">Back to Invoice</a>
+  </div>
+</div>
+
+<section class="panel delete-panel">
+  <span class="delete-warning-icon" aria-hidden="true">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+  </span>
+  <h2>Delete This Invoice?</h2>
+  <p class="delete-warning-copy">
+    This permanently deletes draft invoice {{ invoice.invoice_number }} for
+    {{ invoice.client.name }} ({{ invoice.matter.number_display }} &mdash;
+    {{ invoice.matter.title }}).
+  </p>
+
+  <dl class="detail-list delete-summary">
+    <div>
+      <dt>Period</dt>
+      <dd>
+        {{ invoice.period_start.strftime("%b %d, %Y") }} &ndash;
+        {{ invoice.period_end.strftime("%b %d, %Y") }}
+      </dd>
+    </div>
+    <div>
+      <dt>Lines</dt>
+      <dd>{{ invoice.lines|length }}</dd>
+    </div>
+    <div>
+      <dt>Billable Hours</dt>
+      <dd>{{ invoice.total_hours|hours }}</dd>
+    </div>
+    <div>
+      <dt>Total</dt>
+      <dd>{{ invoice.total_amount|money }}</dd>
+    </div>
+  </dl>
+
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="settings-actions delete-actions">
+      <a class="button button-secondary" href="{{ url_for('invoices.detail', invoice_id=invoice.id) }}">Cancel</a>
+      <button type="submit" class="button button-danger">Delete Invoice Permanently</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

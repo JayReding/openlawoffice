@@ -1950,6 +1950,56 @@ a:focus-visible {
   margin-top: 0.85rem;
 }
 
+/* ---------- Invoice pages ---------- */
+
+.invoice-lines-table .input {
+  min-width: 6.5rem;
+  min-height: 2.4rem;
+  padding: 0.45rem 0.6rem;
+}
+
+.invoice-lines-table textarea.input {
+  min-width: 14rem;
+  resize: vertical;
+}
+
+.invoice-description-cell {
+  min-width: 16rem;
+}
+
+.invoice-charge {
+  white-space: nowrap;
+}
+
+.invoice-duplicate-list {
+  margin: 0.4rem 0 0.2rem;
+  padding-left: 1.2rem;
+}
+
+.invoice-duplicate-note {
+  margin-top: 0.3rem;
+}
+
+.invoice-notes-panel {
+  margin-top: 1.5rem;
+}
+
+.invoice-totals {
+  margin-top: 1.25rem;
+}
+
+.invoice-pull-form {
+  display: flex;
+  margin-top: 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.invoice-pull-form .panel-hint {
+  margin: 0;
+}
+
 @media (max-width: 900px) {
   .settings-grid {
     grid-template-columns: 1fr;
